@@ -1,34 +1,40 @@
 # Sobrevida
 
+[![CI](https://github.com/ArthurGoon/sobrevida/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurGoon/sobrevida/actions/workflows/ci.yml)
+
+**Redes neurais preveem melhor que a estatística clássica quem corre risco de morrer no hospital?** Em internações respiratórias graves no Brasil, uma das três redes testadas ordena melhor os pacientes por risco, com vantagem pequena, e nenhuma acerta claramente mais as probabilidades de óbito.
+
+- **DeepHit** ordena um pouco melhor que o Fine-Gray, o melhor modelo clássico (C de Uno de 0,666 contra 0,659), nas dez sementes de treino. Em troca, erra um pouco mais as probabilidades em 7 e 14 dias.
+- **DeepSurv** empata com o Fine-Gray. O **logistic hazard** ordena pior.
+- **A mudança de período pesa mais que a escolha do modelo.** De 2020 e 2021 para 2023 e 2024, todos perdem pelo menos 0,036 de C, cerca de cinco vezes a vantagem do DeepHit.
+
+![C de Uno e erro de calibração de cada modelo no teste](results/figures/main_figure.png)
+
+*Teste em 2023 e 2024. Cada ponto é uma semente de treino de uma rede. As barras são intervalos de 95% por bootstrap de municípios.*
+
+**Conclusão.** Neste problema, o Fine-Gray continua uma escolha competitiva: é mais simples, treina em segundos e perde pouco. A rede só se justifica se o objetivo for ordenar pacientes.
+
+## O estudo
+
+**Dados.** Internações de adultos por síndrome respiratória aguda grave no SIVEP-Gripe, base pública do Ministério da Saúde: 2,4 milhões nos quatro anos usados. O desfecho é o óbito no hospital em até 60 dias, com a alta como risco competitivo.
+
+**Treino e teste.** Os modelos aprendem com 100 mil internações de 2020 e 2021 e são testados em todas as de 2023 e 2024, cerca de 195 mil, quando a letalidade já tinha caído de 32% para 25%.
+
+**Modelos.** Três clássicos (Cox, Fine-Gray e Random Survival Forest) contra três redes (DeepSurv, DeepHit e logistic hazard), cada rede com dez sementes.
+
+**Também no projeto.** Limite conformal para o tempo até o óbito, SHAP, teste de riscos proporcionais, testes automatizados e um app local com paciente sintético.
+
+---
+
+# In English
+
 **Do survival neural networks beat classical statistical models on real hospital data?** On adult admissions for severe acute respiratory illness in Brazil, one of the three networks tested ranks patients better, by a small margin, and none gives clearly better probabilities of death. Models are trained on 100,000 admissions of 2020 and 2021 and tested on all 194,612 of 2023 and 2024.
 
 - **DeepHit** ranks patients slightly better than Fine-Gray, the best classical model (Uno C-index 0.666 against 0.659), in all ten training seeds. Its 7 and 14-day probabilities are slightly worse.
 - **DeepSurv** cannot be told apart from Fine-Gray. **The logistic hazard network** ranks patients worse overall.
 - **The change of period matters more than the choice of model.** From 2020 and 2021 to 2023 and 2024, every model loses at least 0.036 of C-index, about five times the DeepHit advantage.
 
-![Uno C-index and calibration error of each model on the test set](results/figures/main_figure.png)
-
 *Test set, 2023 and 2024. Each dot is one training seed of a network. Bars are 95% intervals from a bootstrap by municipality, for each model alone. Differences between models are measured on the same patients and are more precise than the bars suggest (see Results). Source: `results/tables/seed_runs.csv` and `cluster_bootstrap.csv`; the numbers above are in `model_comparison.csv`.*
-
-## Resumo em português
-
-**Pergunta.** Redes neurais de sobrevivência ganham de modelos estatísticos clássicos em dado hospitalar brasileiro real? Onde ganham e onde perdem?
-
-**Dados.** Internações de adultos por síndrome respiratória aguda grave (SRAG) no SIVEP-Gripe, base pública do Ministério da Saúde: 2,4 milhões nos quatro anos usados. O desfecho é o óbito no hospital em até 60 dias, com a alta como risco competitivo. Os modelos são treinados com uma amostra de 100 mil internações de 2020 e 2021 e testados em todas as de 2023 e 2024, cerca de 195 mil, quando a letalidade já tinha caído de 32% para 25%.
-
-**Modelos.** Três clássicos (Cox, Fine-Gray e Random Survival Forest) contra três redes (DeepSurv, DeepHit e logistic hazard). Cada rede é treinada com dez sementes.
-
-**Resultado.**
-
-- O DeepHit ordena os pacientes por risco um pouco melhor que o Fine-Gray: C de Uno de 0,666 contra 0,659, com vantagem nas dez sementes, também sem os campos preenchidos depois da internação. Em troca, erra um pouco mais as probabilidades de óbito em 7 e 14 dias.
-- O DeepSurv não mostra diferença clara para o Fine-Gray em nenhuma métrica. O logistic hazard ordena pior.
-- A mudança de período pesa mais que a escolha do modelo: do período de treino para o de teste, todos perdem pelo menos 0,036 de C, cerca de cinco vezes a vantagem do DeepHit.
-
-**Conclusão.** Neste problema, o Fine-Gray continua uma escolha competitiva: é mais simples, treina em segundos e perde pouco. A rede só se justifica se o objetivo for ordenar pacientes, e o ganho é pequeno.
-
-**O que há no projeto.** Análise de riscos competitivos, divisão temporal, intervalos que consideram município e semente de treino, limite conformal para o tempo até o óbito, SHAP, teste de riscos proporcionais, testes automatizados e um app com paciente sintético. Cada número com três casas decimais do texto em inglês é conferido por código contra a tabela que ele cita.
-
-O restante está em inglês.
 
 ## Results
 
