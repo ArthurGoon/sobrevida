@@ -5,7 +5,7 @@ export PYTHONPATH := src
 # the machine with other jobs. Empty by default.
 HEAVY ?=
 
-.PHONY: all data cohort train evaluate conformal explain report robustness ablations test lint app app-assets space
+.PHONY: all data cohort train evaluate conformal explain report robustness checks page ablations test lint app app-assets space
 
 all: data cohort train evaluate conformal explain report
 
@@ -56,6 +56,14 @@ report:
 # delete those two files to train everything again.
 robustness:
 	$(HEAVY) env OMP_NUM_THREADS=2 SOBREVIDA_TORCH_THREADS=2 $(PY) -m sobrevida.robustness
+
+# Fine-Gray trained on recent years, new training samples and other penalties (check_*.csv).
+checks:
+	$(HEAVY) env OMP_NUM_THREADS=2 SOBREVIDA_TORCH_THREADS=2 $(PY) -m sobrevida.checks
+
+# docs/dados.json, read by the public page. Needs the trained models and the tables above.
+page:
+	$(PY) scripts/build_page.py
 
 # Not part of `all`: 63 training runs take hours (about 76 s per run on 2 threads), so it is
 # run on demand (resumable) or on Kaggle (notebooks/kaggle_ablations.ipynb).

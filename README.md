@@ -2,118 +2,83 @@
 
 [![CI](https://github.com/ArthurGoon/sobrevida/actions/workflows/ci.yml/badge.svg)](https://github.com/ArthurGoon/sobrevida/actions/workflows/ci.yml)
 
-**Redes neurais preveem melhor que a estatística clássica quem corre risco de morrer no hospital?** Em internações respiratórias graves no Brasil, uma das três redes testadas ordena melhor os pacientes por risco, com vantagem pequena, e nenhuma acerta claramente mais as probabilidades de óbito.
+**Redes neurais preveem melhor que a estatística clássica quem corre risco de morrer em uma internação respiratória grave?**
 
-- **DeepHit** ordena um pouco melhor que o Fine-Gray, o melhor modelo clássico (C de Uno de 0,666 contra 0,659), nas dez sementes de treino. Em troca, erra um pouco mais as probabilidades em 7 e 14 dias.
-- **DeepSurv** empata com o Fine-Gray. O **logistic hazard** ordena pior.
-- **A mudança de período pesa mais que a escolha do modelo.** De 2020 e 2021 para 2023 e 2024, todos perdem pelo menos 0,036 de C, cerca de cinco vezes a vantagem do DeepHit.
+Um bom modelo de risco ajuda um hospital a saber a quem dar atenção primeiro. Trocar um modelo simples por uma rede neural custa mais para treinar, explicar e manter. Este estudo mede o que se ganha com a troca, em internações reais de todo o Brasil.
 
-![C de Uno e erro de calibração de cada modelo no teste](results/figures/main_figure.png)
+**[Abrir a demonstração](https://arthurgoon.github.io/sobrevida/)**: monte um paciente fictício e veja a curva de risco do modelo clássico e da rede neural, ao lado do que aconteceu com internados de risco parecido. É um estudo, não uma ferramenta médica.
 
-*Teste em 2023 e 2024. Cada ponto é uma semente de treino de uma rede. As barras são intervalos de 95% por bootstrap de municípios.*
+[![Página com um paciente fictício, o risco previsto pelos dois modelos e a curva dos internados parecidos](docs/painel.png)](https://arthurgoon.github.io/sobrevida/)
 
-**Conclusão.** Neste problema, o Fine-Gray continua uma escolha competitiva: é mais simples, treina em segundos e perde pouco. A rede só se justifica se o objetivo for ordenar pacientes.
+## Resultado
 
-## O estudo
+- **A melhor rede ganha por pouco.** Em 100 pares de pacientes, a DeepHit acerta quem corre mais risco em 66,6. O Fine-Gray, o melhor modelo clássico, acerta 65,9. No sorteio seriam 50.
+- **Nenhuma rede acerta claramente mais a probabilidade de óbito.** A DeepHit até erra um pouco mais nos riscos de 7 e 14 dias.
+- **Dados recentes ajudam mais que trocar de modelo.** O mesmo Fine-Gray, treinado com internações de 2023 e 2024 em vez de 2020 e 2021, acerta 68,6 pares em 100.
+- **O risco previsto envelhece.** O erro médio do risco em 28 dias era de 1,9 ponto percentual no período do treino e passou a 6,0 pontos em 2023 e 2024, porque a mortalidade caiu e os modelos continuaram esperando a de antes.
 
-**Dados.** Internações de adultos por síndrome respiratória aguda grave no SIVEP-Gripe, base pública do Ministério da Saúde: 2,4 milhões nos quatro anos usados. O desfecho é o óbito no hospital em até 60 dias, com a alta como risco competitivo.
+![Diferença de cada modelo para o Fine-Gray em ordenar pacientes e em acertar a probabilidade](results/figures/main_figure.png)
 
-**Treino e teste.** Os modelos aprendem com 100 mil internações de 2020 e 2021 e são testados em todas as de 2023 e 2024, cerca de 195 mil, quando a letalidade já tinha caído de 32% para 25%.
+*Teste em 194.612 internações de 2023 e 2024. A margem de erro leva em conta que pacientes da mesma cidade se parecem.*
 
-**Modelos.** Três clássicos (Cox, Fine-Gray e Random Survival Forest) contra três redes (DeepSurv, DeepHit e logistic hazard), cada rede com dez sementes.
+**Na prática:** o Fine-Gray é a escolha mais sensata aqui. Treina em segundos, dá sempre o mesmo resultado e perde menos de 1 par em 100 para a melhor rede. O esforço rende mais em manter o treino atualizado.
 
-**Também no projeto.** Limite conformal para o tempo até o óbito, SHAP, teste de riscos proporcionais, testes automatizados e um app local com paciente sintético.
+## Como foi feito
 
----
+1. **Dados.** Internações de adultos por síndrome respiratória aguda grave no [SIVEP-Gripe](https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026), base pública e anônima do Ministério da Saúde. São 2,4 milhões nos quatro anos usados.
+2. **O que se prevê.** A chance de o paciente morrer no hospital até cada dia, por até 60 dias. A alta encerra esse risco. Tratar a alta como um paciente que só "sumiu" da conta inflaria o risco de óbito, por isso o estudo usa modelos de riscos competitivos.
+3. **Treino no passado, teste no futuro.** Os modelos aprendem com 100 mil internações de 2020 e 2021 e são testados em todas as de 2023 e 2024, como aconteceria em uso real.
+4. **Só o que se sabe na internação.** Idade, sintomas, doenças, região e vacinas tomadas antes de adoecer. UTI, ventilação, exames e diagnóstico final ficam de fora, porque vêm depois.
+5. **Modelos.** Três clássicos (Cox, Fine-Gray e Random Survival Forest) e três redes neurais (DeepSurv, DeepHit e logistic hazard). Cada rede foi treinada dez vezes, porque o resultado muda de um treino para outro.
+6. **Medidas.** O índice C mede se o modelo ordena bem os pacientes: 0,666 na DeepHit e 0,659 no Fine-Gray, uma diferença de 0,007, com margem de 95% entre 0,004 e 0,010 (`model_comparison.csv` e `network_vs_finegray.csv`). O erro médio do risco compara o previsto com a parcela que morreu, em dez grupos de pacientes.
 
-# In English
+O protocolo está em [docs/design.md](docs/design.md) e todos os resultados, em [docs/results.md](docs/results.md) (em inglês).
 
-**Do survival neural networks beat classical statistical models on real hospital data?** On adult admissions for severe acute respiratory illness in Brazil, one of the three networks tested ranks patients better, by a small margin, and none gives clearly better probabilities of death. Models are trained on 100,000 admissions of 2020 and 2021 and tested on all 194,612 of 2023 and 2024.
+## Limites
 
-- **DeepHit** ranks patients slightly better than Fine-Gray, the best classical model (Uno C-index 0.666 against 0.659), in all ten training seeds. Its 7 and 14-day probabilities are slightly worse.
-- **DeepSurv** cannot be told apart from Fine-Gray. **The logistic hazard network** ranks patients worse overall.
-- **The change of period matters more than the choice of model.** From 2020 and 2021 to 2023 and 2024, every model loses at least 0.036 of C-index, about five times the DeepHit advantage.
+- São associações, não causas. Quem tem tosse ou asma aparece com risco menor porque todos na base já estavam internados, não porque isso proteja.
+- Cerca de 11% a 12% das internações de adultos em cada ano não têm desfecho conhecido e ficaram de fora. Mortes depois da alta não aparecem.
+- Vacinas e infecção hospitalar são campos que podem ser completados depois da internação. A regra de datas descarta vacina recente, e a DeepHit continua à frente quando cada um dos dois sai da conta.
+- A base não identifica o paciente, então uma nova internação conta como outra pessoa.
+- Todos os modelos usam a mesma amostra de 100 mil internações, para caber em um notebook. Com mais dados, as redes poderiam ganhar mais. Isso não foi testado.
+- Nos riscos mais altos o modelo exagera: de quem tinha mais de 80% previsto, 59% morreram em até 28 dias.
+- O teste com dados recentes usa municípios que o modelo não viu, mas nos mesmos anos. Ele mostra quanto se perde com um treino antigo, não o desempenho no ano seguinte.
 
-*Test set, 2023 and 2024. Each dot is one training seed of a network. Bars are 95% intervals from a bootstrap by municipality, for each model alone. Differences between models are measured on the same patients and are more precise than the bars suggest (see Results). Source: `results/tables/seed_runs.csv` and `cluster_bootstrap.csv`; the numbers above are in `model_comparison.csv`.*
+## Como rodar
 
-## Results
+Python 3.12, sem placa de vídeo. O projeto foi feito em um notebook com 4 núcleos e 6 GB de memória.
 
-Test set, from `results/tables/model_comparison.csv`. Networks: mean ± standard deviation over ten training seeds.
-
-| Model | Uno C (higher is better) | Integrated Brier score (lower is better) | AUC at 28 days (higher is better) | Calibration error (lower is better) |
-|---|---|---|---|---|
-| DeepHit | **0.666** ± 0.003 | 0.152 ± 0.001 | **0.689** ± 0.004 | 0.062 ± 0.008 |
-| DeepSurv | 0.661 ± 0.003 | 0.151 ± 0.000 | 0.683 ± 0.003 | 0.055 ± 0.006 |
-| Logistic hazard | 0.651 ± 0.003 | 0.152 ± 0.001 | 0.672 ± 0.004 | 0.055 ± 0.008 |
-| Fine-Gray | 0.659 | 0.151 | 0.681 | 0.060 |
-| Cox (cause-specific) | 0.657 | 0.152 | 0.679 | 0.061 |
-| Random Survival Forest | 0.650 | 0.161 | 0.671 | 0.110 |
-| No covariates | 0.500 | 0.162 | 0.500 | 0.065 |
-
-Bold marks a clear difference in favour of a network against Fine-Gray (`results/tables/network_vs_finegray.csv`, 95% intervals):
-
-- DeepHit: Uno C +0.0069 [+0.0037, +0.0101], AUC at 7 days +0.0182 [+0.0124, +0.0240]. Brier score at 7 days +0.0012 [+0.0004, +0.0021], where positive is worse. Integrated Brier score and calibration error: no clear difference.
-- DeepSurv: Uno C +0.0014 [-0.0014, +0.0042]. No metric shows a clear difference.
-- Logistic hazard: Uno C -0.0080 [-0.0116, -0.0045]. It is better at 7 days (AUC +0.0091) and worse at 28 (-0.0092).
-
-The DeepHit lead does not depend on the two groups of fields that are completed after admission: it is +0.0055 [+0.0023, +0.0086] without the nosocomial infection field and +0.0101 [+0.0074, +0.0128] without vaccination (`results/tables/sensitivity_vs_finegray.csv`).
-
-All metrics, the change between periods, ablations, conformal bounds and interpretation are in [docs/results.md](docs/results.md).
-
-## Decisions that shape the study
-
-- **Temporal split.** Training uses 2020 and 2021 and the test uses 2023 and 2024, as a model would be used in practice. A random split would hide the change of period.
-- **Discharge is a competing event, not censoring.** A discharged patient can no longer die in hospital in that stay. Follow-up is cut at 60 days, which censors under 2% of the patients in each year.
-- **Vaccination counts only if it could protect.** Only doses given at least 14 days before the first symptoms count, because the vaccine fields are completed after the admission.
-- **Ten seeds per network, none selected.** The variation between seeds is about half the size of the advantage measured for DeepHit, so a single training is not enough to compare models this close.
-- **Intervals by municipality.** Patients of the same city share hospitals and recording habits, so the bootstrap resamples whole municipalities.
-- **The same 76 inputs for every model**, including a spline of age, so that the classical models are not held back by a linear effect.
-
-Cohort, variables, splits and protocol: [docs/design.md](docs/design.md).
-
-## App
-
-A local Gradio app shows the six models side by side for a synthetic patient, with the conformal lower bound. It is a research demo, not a clinical tool, and it contains no patient records. There is no public deployment yet.
-
-![App with a synthetic patient and the predicted curves of the six models](docs/app.png)
-
-## How to reproduce
-
-Python 3.12, CPU only. Developed on 4 cores and 6 GB of RAM.
-
-```
+```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-make all          # download, cohort, six models, evaluation, conformal, SHAP (about 1 h 15 min)
-make robustness   # ten seeds, bootstrap by municipality, sensitivity (about 40 min; see below)
-make report       # main figure and check of the numbers in the text
-make app-assets   # once, then `make app` serves the demo at http://127.0.0.1:7860
+make all          # baixa 300 MB de dados públicos, treina e avalia os seis modelos (1 h 15 min)
+make robustness   # dez treinos por rede e margem de erro por município (40 min)
+make checks       # treino recente, outras amostras de treino e ajuste do Fine-Gray
+make page report  # dados da demonstração, figura principal e conferência dos números do texto
 make test lint
 ```
 
-`make all` downloads about 300 MB of public files and checks their hashes. `make robustness` keeps the training runs already listed in `results/tables/seed_runs.csv` and `sensitivity_runs.csv`; delete the two files to train the 50 networks again, which takes about two more hours. `make ablations` trains another 63 networks, and `notebooks/` has a Kaggle version of it.
+`make robustness` aproveita os treinos já listados em `results/tables`. Para refazer os 50, apague `seed_runs.csv` e `sensitivity_runs.csv` (mais duas horas). `make app-assets app` abre uma versão local com os seis modelos.
 
-## Repository
-
-```
-src/sobrevida/   data pipeline, models, metrics, evaluation, robustness, conformal, SHAP
-tests/           data rules, metrics, models, conformal coverage, app, numbers in the text
-results/         tables and figures, all generated by the code (aggregates only)
-docs/            design.md (protocol) and results.md (detailed results)
-app/             Gradio demo
-data/            data source, file hashes and field codes (the raw data are not versioned)
-notebooks/       ablations on Kaggle
+```text
+docs/            demonstração, protocolo e resultados detalhados
+src/sobrevida/   dados, modelos, métricas e análises
+results/         tabelas e figuras geradas pelo código, só com totais
+tests/           regras dos dados, métricas, modelos, demonstração e números do texto
+app/             versão local com os seis modelos
+data/            origem dos dados e conferência dos arquivos
 ```
 
-## Limitations
+**Ferramentas:** Python (PyTorch, pycox, lifelines, scikit-survival, DuckDB, SHAP) e JavaScript na demonstração. Código com [licença MIT](LICENSE), dados com licença CC-BY.
 
-- **One data set and one temporal split.** Model quality and change of period cannot be separated, and nothing here shows how the models would do in another country or disease.
-- **Training sample.** All models are trained on the same 100,000 admissions out of 2.2 million, to fit the available machine. The networks could gain more than the classical models from more data. This was not tested.
-- **Selection.** Admissions with an unknown outcome are dropped (11% to 12% of the adults, depending on the year). Deaths after discharge are not seen. There is no patient identifier, so readmissions count as separate patients.
-- **Fields completed after admission.** Vaccinated people without a recorded dose date count as unvaccinated, and the nosocomial infection field may be filled in during the stay. Section 4 of the [detailed results](docs/results.md) measures the effect of both.
-- **Calibration in the new period is poor.** Apart from the Random Survival Forest, which is worse, the models are only slightly better than the same curve for everyone. They would need recalibration before any use.
-- **The protocol was not registered in advance.** The test set was never used to choose a model, a hyperparameter or a seed, but it is reported in several analyses, without correction for multiple comparisons.
-- **Interpretation is descriptive.** SHAP values and coefficients are not causal effects.
+<details>
+<summary>English summary</summary>
 
-## Data source and licence
+**Do survival neural networks beat classical models at predicting in-hospital death?** Six models were trained on 100,000 admissions for severe acute respiratory illness in Brazil (2020 and 2021) and tested on all 194,612 of 2023 and 2024, with discharge as a competing event.
 
-SIVEP-Gripe, "Banco de dados da SRAG 2019 a 2026", Ministry of Health of Brazil (Datasus), public and anonymised, [CC-BY](https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026), accessed on 2026-12-06. Details in [data/README.md](data/README.md). Code under the [MIT License](LICENSE).
+- **DeepHit** ranks patients slightly better than Fine-Gray, the best classical model: C-index 0.666 against 0.659, a difference of 0.007 with a 95% interval from 0.004 to 0.010 over ten training seeds (`model_comparison.csv`, `network_vs_finegray.csv`). Its probabilities are not better.
+- **DeepSurv** cannot be told apart from Fine-Gray, and the **logistic hazard** network ranks patients worse.
+- **Recent data matter more than the model.** Fine-Gray trained on 2023 and 2024, and scored on municipalities it did not see, reaches 0.686 (`check_period.csv`).
+
+Intervals resample whole municipalities. Associations are not causal effects, and this is not a clinical tool. Protocol: [docs/design.md](docs/design.md). All results: [docs/results.md](docs/results.md). [Interactive demo](https://arthurgoon.github.io/sobrevida/) (in Portuguese).
+
+</details>

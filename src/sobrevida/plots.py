@@ -199,54 +199,58 @@ def make_all(test_table, val_table, cal, cifs_test, tt, et, ttr, etr, grid) -> N
     shift_figure(val_table, test_table, config.FIGURES / "shift_gap.png")
 
 
-def main_figure(runs: pd.DataFrame, cluster: pd.DataFrame, path) -> None:
-    """Test Uno C and calibration error per model, read from the result tables.
+def main_figure(runs: pd.DataFrame, nets: pd.DataFrame, classic: pd.DataFrame, path) -> None:
+    """Difference of each model to Fine-Gray on the test set (README, in Portuguese).
 
-    Networks: one dot per training seed and a vertical mark at the mean. Classical models: one fit
-    with the 95% interval of the municipality bootstrap. The band is the Fine-Gray interval.
+    Large dot and line: mean difference and 95% interval by municipality, from the result tables.
+    Small dots: the training seeds of each network. Values are multiplied by 100.
     """
     models = ["deephit", "deepsurv", "loghaz", "finegray", "coxcs", "rsf"]
+    names = {"coxcs": "Cox", "loghaz": "Logistic hazard"}
+    network, classical = "#0f8f84", "#d9622b"
     ypos = np.arange(len(models))[::-1]
-    c = cluster.set_index(["model", "metric"])
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharey=True)
-    panels = (
-        ("uno_c", "A. Ranking of patients", "Uno C-index (higher is better)"),
-        ("ici", "B. Calibration error at 28 days", "mean error by risk decile (lower is better)"),
+    other = classic[~classic["model"].isin(nets["model"])]
+    diffs = pd.concat([nets.rename(columns={"mean_diff": "diff"}), other])
+    diffs = diffs.set_index(["model", "metric"])[["diff", "lo", "hi"]]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
+    panels = (  # metric, title, axis label
+        (
+            "uno_c",
+            "Ordena melhor os pacientes?",
+            "pares a mais na ordem certa, em 100 (maior é melhor)",
+        ),
+        ("ici", "Acerta mais a probabilidade?", "erro do risco, em pontos (menor é melhor)"),
     )
     for ax, (key, title, xlabel) in zip(axes, panels, strict=True):
-        ref = c.loc[("finegray", key)]
-        ax.axvspan(ref["lo"], ref["hi"], color=COLORS["finegray"], alpha=0.15, lw=0)
-        ax.axvline(ref["value"], color=COLORS["finegray"], lw=1, ls="--")
+        ax.axvline(0, color="0.15", lw=1.2)
         for y, m in zip(ypos, models, strict=True):
-            seeds = runs.loc[runs["model"] == m, f"test_{key}"].to_numpy(dtype=float)
-            if len(seeds):
-                shift = np.linspace(-0.16, 0.16, len(seeds))
-                ax.scatter(seeds, y + shift, color=COLORS[m], s=26, alpha=0.75, lw=0)
-                ax.plot([seeds.mean()] * 2, [y - 0.32, y + 0.32], color="0.15", lw=2.2)
-            else:
-                r = c.loc[(m, key)]
-                err = [[r["value"] - r["lo"]], [r["hi"] - r["value"]]]
-                ax.errorbar(r["value"], y, xerr=err, fmt="s", color=COLORS[m], capsize=3)
-        ax.set_title(title, fontsize=12, loc="left")
-        ax.set_xlabel(xlabel)
-    null = float(c.loc[("null", "ici"), "value"])
-    axes[1].axvline(null, color="0.4", ls=":", lw=1.5)
-    axes[1].text(null + 0.001, ypos[0] + 0.42, "no covariates", fontsize=8.5, color="0.3")
+            color = network if m in set(nets["model"]) else classical
+            if m == "finegray":
+                ax.plot(0, y, "o", color=color, ms=9, mec="white", mew=1.5)
+                continue
+            d, lo, hi = 100 * diffs.loc[(m, key)].to_numpy(dtype=float)
+            sub = nets[(nets["model"] == m) & (nets["metric"] == key)]
+            if len(sub):
+                seeds = runs.loc[runs["model"] == m, f"test_{key}"].to_numpy(dtype=float)
+                ref = seeds.mean() - d / 100
+                shift = np.where(np.arange(len(seeds)) % 2, 0.24, -0.24)
+                ax.scatter(100 * (seeds - ref), y + shift, color=color, s=18, alpha=0.5, lw=0)
+            ax.plot([lo, hi], [y, y], color=color, lw=2.2)
+            ax.plot(d, y, "o", color=color, ms=9, mec="white", mew=1.5)
+        ax.set_title(title, fontsize=13, loc="left")
+        ax.set_xlabel(xlabel, fontsize=10.5)
+        ax.xaxis.set_major_formatter(lambda v, _: f"{v:+g}".replace(".", ",") if v else "0")
     axes[0].set_yticks(ypos)
-    axes[0].set_yticklabels([_label(m) for m in models])
-    axes[0].set_ylim(-0.6, len(models) - 0.3)
+    axes[0].set_yticklabels([names.get(m, _label(m)) for m in models], fontsize=12)
+    axes[0].set_ylim(-0.6, len(models) - 0.4)
     handles = [
-        plt.Line2D([], [], marker="o", ls="", color="0.45", label="network: one training seed"),
-        plt.Line2D(
-            [], [], marker="|", ls="", ms=13, mew=2.2, color="0.15", label="network: mean of seeds"
-        ),
-        plt.Line2D([], [], marker="s", ls="-", color="0.45", label="classical model, 95% CI"),
-        plt.Rectangle(
-            (0, 0), 1, 1, color=COLORS["finegray"], alpha=0.25, label="Fine-Gray, 95% CI"
-        ),
+        plt.Line2D([], [], marker="o", ms=8, lw=2.2, color=network, label="rede neural"),
+        plt.Line2D([], [], marker="o", ms=8, lw=2.2, color=classical, label="modelo clássico"),
+        plt.Line2D([], [], marker="o", ls="", ms=4, color=network, alpha=0.5, label="cada treino"),
     ]
-    fig.legend(handles=handles, loc="upper center", ncol=4, frameon=False, fontsize=9.5)
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.suptitle("Diferença para o Fine-Gray, com margem de erro de 95%", x=0.01, ha="left")
+    fig.legend(handles=handles, loc="upper right", ncol=3, frameon=False, fontsize=11)
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
     fig.savefig(path)
     plt.close(fig)
 
@@ -255,8 +259,9 @@ def main_figure_from_tables() -> None:
     _style()
     config.FIGURES.mkdir(parents=True, exist_ok=True)
     runs = pd.read_csv(config.TABLES / "seed_runs.csv")
-    cluster = pd.read_csv(config.TABLES / "cluster_bootstrap.csv", keep_default_na=False)
-    main_figure(runs, cluster, config.FIGURES / "main_figure.png")
+    nets = pd.read_csv(config.TABLES / "network_vs_finegray.csv")
+    classic = pd.read_csv(config.TABLES / "cluster_differences.csv")
+    main_figure(runs, nets, classic, config.FIGURES / "main_figure.png")
 
 
 if __name__ == "__main__":

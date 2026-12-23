@@ -6,6 +6,8 @@ directory) found in the same line; if the line cites none, in the same paragraph
 between blank lines); if the paragraph cites none, in the same section (since the last heading).
 The number must then appear, rounded to its own number of decimals (absolute value), in one of
 those files only. A number with no cited table in scope, or found only in other tables, fails.
+Only numbers below 1 are read (every metric is), with a decimal point or, in Portuguese, a comma:
+`0.659` or `0,659`. This way `194,612` and `194.612` stay counts.
 Run: python scripts/check_readme_numbers.py [--readme FILE ...] [--tables results/tables]
 """
 
@@ -19,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = ("README.md", "docs/results.md")
-NUMBER = re.compile(r"(?<![\w.])[-+]?\d+\.(\d{3,})(?!\w|\.\d)")
+NUMBER = re.compile(r"(?<![\w.,])[-+]?0[.,](\d{3,})(?!\w|[.,]\d)")
 ANY_NUMBER = re.compile(r"\d+\.\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+")
 FILENAME = re.compile(r"[\w.-]+\.(?:csv|md)")
 
@@ -46,7 +48,7 @@ def readme_numbers(text: str) -> list[tuple[int, str, int]]:
     found = []
     for i, line in enumerate(text.splitlines(), 1):
         for m in NUMBER.finditer(line):
-            found.append((i, m.group(0).lstrip("+"), len(m.group(1))))
+            found.append((i, m.group(0).lstrip("+").replace(",", "."), len(m.group(1))))
     return found
 
 

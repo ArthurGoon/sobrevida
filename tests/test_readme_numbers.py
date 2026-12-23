@@ -46,3 +46,10 @@ def test_checker_uses_paragraph_then_section(tmp_path):
     text = "# S\n\nSource `a.csv`.\n\n| m | v |\n|---|---|\n| x | 0.659 |\n\nAfter break 0.659.\n"
     readme, tables = _setup(tmp_path, text)
     assert crn.check(readme, tables) == []
+
+
+def test_checker_reads_decimal_comma_but_not_thousands(tmp_path):
+    text = "De `a.csv`: 0,659, depois 0,777, em 194,612 admissions e 194.612 internações.\n"
+    assert [n[1] for n in crn.readme_numbers(text)] == ["0.659", "0.777"]
+    readme, tables = _setup(tmp_path, "De `a.csv`: 0,659 e 0,777.\n")
+    assert [p[1] for p in crn.check(readme, tables)] == ["0.777"]

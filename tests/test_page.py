@@ -1,0 +1,45 @@
+"""The public page repeats the Python models and the result tables."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from sobrevida import config
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = json.loads((ROOT / "docs" / "dados.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_browser_code_gives_the_same_curves():
+    cmd = ["node", str(ROOT / "tests" / "page.test.mjs")]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_coefficients_and_comparison_come_from_the_tables():
+    names = PAGE["entrada"]["variaveis"]
+    coef = pd.read_csv(config.TABLES / "finegray_coefficients.csv").set_index("variable")["coef"]
+    for i, b in zip(PAGE["finegray"]["posicao"], PAGE["finegray"]["coef"], strict=True):
+        assert b == pytest.approx(coef[names[i]], abs=1e-6)
+    table = pd.read_csv(config.TABLES / "model_comparison.csv", keep_default_na=False)
+    table = table.set_index("model")
+    for row in PAGE["comparacao"]:
+        assert row["c"] == pytest.approx(table.loc[row["modelo"], "uno_c"], abs=1e-6)
+        assert row["erro"] == pytest.approx(table.loc[row["modelo"], "ici"], abs=1e-6)
+    period = pd.read_csv(config.TABLES / "check_period.csv").iloc[0]
+    gain = {g["nome"]: g["ganho"] for g in PAGE["ganhos"]}["recente"][0]
+    assert gain == pytest.approx(-period["uno_c_change_model"], abs=1e-4)
+
+
+def test_observed_bands_are_aggregates_of_the_whole_test_set():
+    bands = PAGE["observado"]
+    assert sum(b["n"] for b in bands) == PAGE["n_teste"] == 194_612
+    assert min(b["n"] for b in bands) > 100  # no small groups
+    for b in bands:
+        assert all(0 <= v <= 1 for v in b["curva"])
+        assert all(x <= y for x, y in zip(b["curva"], b["curva"][1:], strict=False))

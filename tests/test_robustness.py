@@ -96,3 +96,13 @@ def test_summary_tables_agree_with_the_runs():
     for name in ("coxcs", "finegray", "rsf"):
         for key in rb.KEYS:
             assert float(models.loc[name, key]) == pytest.approx(float(main.loc[name, key]))
+
+
+def test_group_folds_keep_groups_together_and_balanced():
+    from sobrevida.checks import group_folds
+
+    codes = np.repeat(np.arange(60), np.random.default_rng(0).integers(1, 40, 60))
+    fold = group_folds(codes, 5, seed=1)
+    assert all(len(np.unique(fold[codes == g])) == 1 for g in range(60))
+    sizes = np.bincount(fold)
+    assert len(sizes) == 5 and sizes.max() - sizes.min() < 40
