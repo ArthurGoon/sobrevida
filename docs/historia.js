@@ -9,7 +9,7 @@ const contagem = (risco) => (risco > TETO * 100 ? "80+" : risco < 1 ? "<1" : num
 
 // O que se tira da mulher da segunda cena, e onde cada coisa fica no corpo (em centésimos da altura)
 const ITENS = [
-  { nome: "Dez anos", anos: 10, x: 3, y: 93 },
+  { nome: "72 anos", trocado: "62 anos", anos: 10, x: 3, y: 93 },
   { nome: "Doença do coração", campo: "CARDIOPATI", x: 4.6, y: 73 },
   { nome: "Falta de ar", campo: "DISPNEIA", x: 2, y: 65 },
   { nome: "Oxigênio baixo", campo: "SATURACAO", x: 12, y: 44 },
@@ -48,13 +48,13 @@ export function iniciar(d) {
     if (!estreita()) {
       const alto = { cx: 0.7, hor: 0.085, f: 0.68, H: 9 };
       const baixo = { cx: 0.62, hor: 0.34, f: 1, H: 1.75 };
-      return { alto, baixo, dupla: baixo, virada: alto, porta: { cx: 0.71, hor: 0.2, f: 2.3, H: 2.4 } };
+      return { alto, baixo, dupla: baixo, virada: alto, porta: { cx: 0.72, hor: 0.25, f: 2.1, H: 2.4 } };
     }
     const h = innerHeight;
     const baixinha = h < 720;
     return {
       alto: baixinha ? sobra(h - 186, 292, 0.55) : sobra(h - 217, 371, 0.6),
-      baixo: { cx: 0.5, hor: 0.42, f: 0.92, H: 1.85 }, dupla: { cx: 0.5, hor: 0.36, f: 0.92, H: 1.85 },
+      baixo: { cx: 0.5, hor: 0.455, f: 0.92, H: 1.85 }, dupla: { cx: 0.5, hor: 0.36, f: 0.92, H: 1.85 },
       virada: baixinha ? sobra(h - 160, 352, 0.55) : sobra(h - 193, 443, 0.6), porta: { cx: 0.42, hor: 0.37, f: 1.3, H: 2.4 },
     };
   };
@@ -101,7 +101,7 @@ export function iniciar(d) {
     if (porOpcao) $("mudou").textContent = diferenca(antes.risco, risco);
     else {
       const anos = r.age - antes.idade;
-      $("mudou").textContent = anos ? `${numero(Math.abs(anos))} ${Math.abs(anos) === 1 ? "ano" : "anos"} a ${anos > 0 ? "mais" : "menos"}: ${diferenca(antes.risco, risco)}` : "";
+      $("mudou").textContent = anos ? `${numero(Math.abs(anos))} ${Math.abs(anos) === 1 ? "ano" : "anos"} a ${anos > 0 ? "mais" : "menos"}: ${diferenca(antes.risco, risco)}` : `aos ${r.age} anos`;
     }
     if (r.sex !== antes.r.sex) vestir(r.sex);
     if (porOpcao) antes = { idade: r.age, risco, r };
@@ -118,7 +118,7 @@ export function iniciar(d) {
     if (!w) return;
     const x = (idade) => 22 + ((idade - 18) / 82) * (w - 44);
     const teto = Math.max(45, contas.classico({ ...r, age: 100 }));
-    const y = (risco) => h - 14 - (risco / teto) * (h - 62);
+    const y = (risco) => h - 30 - (risco / teto) * (h - 78);
     const chave = `${w}${h}${JSON.stringify({ ...r, age: 0 })}`;
     if (chave !== chaveTraco) {
       chaveTraco = chave;
@@ -128,6 +128,8 @@ export function iniciar(d) {
       const g = svg(s, "g", { class: "grade" });
       for (let i = 0; i <= w / 11; i++) svg(g, "line", { x1: i * 11 + 0.5, x2: i * 11 + 0.5, y1: 0, y2: h, class: i % 5 ? "" : "forte" });
       for (let i = 0; i <= h / 11; i++) svg(g, "line", { y1: i * 11 + 0.5, y2: i * 11 + 0.5, x1: 0, x2: w, class: i % 5 ? "" : "forte" });
+      svg(s, "text", { x: 10, y: h - 9 }, "18 anos");
+      svg(s, "text", { x: w - 10, y: h - 9, "text-anchor": "end" }, "100 anos");
       svg(s, "path", { d: `M${pontos.join("L")}`, class: "linha" });
       svg(s, "path", { d: `M${pontos.join("L")}`, class: "feito", pathLength: 82 });
       svg(s, "path", { d: `M${pontos.join("L")}`, class: "pulso", pathLength: 82 });
@@ -145,13 +147,12 @@ export function iniciar(d) {
     if (demonstrando) $("age").value = base.age; // a demonstração não deixa rastro
     $("ate").textContent = "mortes previstas em 28 dias";
     refazer();
-    $("mudou").textContent = "";
     $("comando").classList.remove("convida");
   }
   $("age").addEventListener("pointerdown", () => { tocar(); const r = form.ler(); antes = { idade: r.age, risco: contas.classico(r), r }; });
   $("age").addEventListener("keydown", tocar);
   $("age").addEventListener("input", () => { demonstrando = false; tocar(); refazer(); });
-  $("voltar-perfil").addEventListener("click", () => { form.preencher(base); refazer(true); $("mudou").textContent = ""; });
+  $("voltar-perfil").addEventListener("click", () => { form.preencher(base); refazer(true); refazer(); });
   $("fechar-opcoes").addEventListener("click", () => { $("opcoes").open = false; $("opcoes").querySelector("summary").focus(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("opcoes").open) { $("opcoes").open = false; $("opcoes").querySelector("summary").focus(); } });
   document.addEventListener("pointerdown", (e) => { if ($("opcoes").open && !$("opcoes").contains(e.target) && e.target !== $("age")) $("opcoes").open = false; });
@@ -181,7 +182,7 @@ export function iniciar(d) {
     $("comando").classList.add("convida");
     demonstrando = true;
     const mexer = (v) => { $("age").value = Math.round(v); refazer(); };
-    const voltar = () => { pararDemonstracao = levar(88, base.age, 1100, mexer, () => { demonstrando = false; $("mudou").textContent = ""; }); };
+    const voltar = () => { pararDemonstracao = levar(88, base.age, 1100, mexer, () => { demonstrando = false; }); };
     pararDemonstracao = levar(base.age, 88, 1500, mexer, () => {
       const espera = setTimeout(voltar, 1300);
       pararDemonstracao = () => clearTimeout(espera);
@@ -192,7 +193,7 @@ export function iniciar(d) {
   const pesoDe = (item) => contas.classico({ ...base, age: base.age - (item?.anos ?? 0), ...(item?.campo && { [item.campo]: 2 }) });
   let tirado = null;
   const botoes = ITENS.map((item) => {
-    const b = novo("button", { type: "button", className: "item" }, novo("span", { textContent: item.nome }), novo("b", {}));
+    const b = novo("button", { type: "button", className: item.trocado ? "item troca" : "item" }, novo("span", { textContent: item.nome }), novo("b", {}));
     b.setAttribute("aria-pressed", false);
     b.addEventListener("click", () => tirar(tirado === item ? null : item));
     $("itens").append(b);
@@ -205,7 +206,8 @@ export function iniciar(d) {
     const risco = pesoDe(item);
     botoes.forEach((b, i) => {
       b.setAttribute("aria-pressed", ITENS[i] === item);
-      if (ITENS[i] === item) { const n = inteiro(risco) - inteiro(inicial); b.querySelector("b").textContent = n ? sinal(n) : "igual"; }
+      if (ITENS[i].trocado) b.querySelector("span").textContent = ITENS[i] === item ? ITENS[i].trocado : ITENS[i].nome;
+      if (ITENS[i] === item) { const n = inteiro(risco) - inteiro(inicial); b.classList.add("visto"); b.querySelector("b").textContent = n ? sinal(n) : "igual"; }
     });
     $("mudou-peso").textContent = item ? diferenca(inicial, risco) : "";
     pararPeso();
@@ -213,7 +215,7 @@ export function iniciar(d) {
     if (atual === 1) { contar(inteiro(risco)); ela.alvoK = 0; ela.alvoIdade = base.age - (item?.anos ?? 0) * 1.6; palco.pedir(); }
   }
   // Fios entre o corpo dela e cada item
-  const lugarDela = () => (estreita() ? [0.02, 5.1] : [0.05, 3.3]);
+  const lugarDela = () => (estreita() ? [0.02, 5.6] : [0.05, 3.3]);
   function ligar() {
     const s = $("fios");
     s.replaceChildren();
@@ -243,7 +245,8 @@ export function iniciar(d) {
   function montarDupla() {
     apontou = false;
     $("placar").classList.remove("aparece");
-    $("duelo-frase").textContent = "Quem corre mais risco? Aponte. Depois, os dois modelos apontam.";
+    $("t2").textContent = "Quem corre mais risco?";
+    $("duelo-frase").textContent = "Aponte uma pessoa. Depois apontam uma rede neural e a estatística clássica.";
     DUPLAS[vez].forEach((ficha, k) => {
       const p = dois[k];
       trocarSexo(p, ficha.sex);
@@ -273,6 +276,7 @@ export function iniciar(d) {
       palco.focos.forEach((f, i) => { f.alvo = juntos ? (i === escolhas[0] ? 1 : 0.35) : 0.72; });
       palco.pedir();
       $("duelo-frase").textContent = !juntos ? "Os dois modelos discordam nesta dupla." : escolhas[0] === k ? "Os dois modelos concordam com você." : "Os dois modelos apontam a outra pessoa.";
+      $("t2").textContent = "Rede neural e estatística clássica empatam";
       $("placar").classList.add("aparece");
     });
   }
@@ -295,9 +299,9 @@ export function iniciar(d) {
     const n = novoTreino ? preveAgora : previa;
     const excesso = n - aconteceu;
     $("atualizar").setAttribute("aria-pressed", novoTreino);
-    $("atualizar").textContent = novoTreino ? "Voltar ao treino antigo" : "Atualizar o treino";
+    $("atualizar").textContent = novoTreino ? "Voltar aos dados antigos" : "Atualizar os dados";
     $("t3").textContent = novoTreino ? "Com dados recentes, a previsão volta ao lugar" : "A mortalidade caiu, e o modelo não ficou sabendo";
-    $("tempo-frase").textContent = novoTreino ? "O mesmo modelo, treinado com 2023 e 2024 e testado em municípios que ele não viu." : "Ele aprendeu com 2020 e 2021. Em 2023 e 2024, previu mortes demais.";
+    $("tempo-frase").textContent = novoTreino ? "É o mesmo modelo, agora treinado com 2023 e 2024." : "Ele aprendeu com 2020 e 2021. Em 2023 e 2024, previu mortes demais.";
     levar(Number($("n-previa").textContent), n, ms, (v) => { $("n-previa").textContent = numero(v); });
     $("sobra").textContent = `${excesso === 1 ? "1 morte prevista" : `${excesso} mortes previstas`} a mais`;
     luz(novoTreino ? "manha" : "velha");
@@ -374,7 +378,7 @@ export function iniciar(d) {
   ];
   function irPara(n) {
     if (n === atual) return;
-    if (atual === 0) { pararDemonstracao(); if (!tocou && chegou) { pararDias(); $("ate").textContent = "mortes previstas em 28 dias"; $("age").value = base.age; $("mudou").textContent = ""; $("n-idade").textContent = contagem(inicial); $("comando").classList.remove("convida"); } $("opcoes").open = false; }
+    if (atual === 0) { pararDemonstracao(); if (!tocou && chegou) { pararDias(); $("ate").textContent = "mortes previstas em 28 dias"; $("age").value = base.age; demonstrando = false; refazer(); $("comando").classList.remove("convida"); } $("opcoes").open = false; }
     atual = n;
     largar();
     cenas[n]();

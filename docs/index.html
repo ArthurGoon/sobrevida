@@ -37,7 +37,7 @@
   <h1 id="t0">De cada 100 internados com doença respiratória grave, quantos morrem?</h1>
   <div class="conta" id="conta">
     <output class="grande" id="n-idade" for="age">24</output>
-    <p><b id="ate">mortes previstas em 28 dias</b><span id="mudou" aria-live="polite"></span></p>
+    <svg class="vulto" viewBox="0 0 24 52" aria-hidden="true"><path id="vulto" d="M12 1.5a5 5.7 0 0 1 2.3 10.7v1.8l4.2 1.5q2.8 1 3 4.2l.7 12.3h-3.7L17.5 33v18H12.8V34h-1.600v17H6.5V33l-1-1H1.8l.7-12.3q.2-3.2 3-4.2l4.2-1.5v-1.8A5 5.7 0 0 1 12 1.5z"/></svg><p><b id="ate">mortes previstas em 28 dias</b><span id="mudou" aria-live="polite">aos 72 anos</span></p>
   </div>
   <div class="comando" id="comando">
     <label for="age">Arraste a idade</label>
@@ -66,18 +66,18 @@
 </div></section>
 
 <section class="cena" data-cena="1" aria-labelledby="t1"><div class="quadro">
-  <h2 id="t1">Oxigênio baixo pesa tanto quanto dez anos de idade</h2>
+  <h2 id="t1">Nela, oxigênio baixo pesa tanto quanto dez anos de idade</h2>
   <p class="frase">Tire um item desta mulher de 72 anos e a conta muda.</p>
-  <div class="conta"><output class="grande" id="n-peso">24</output><p><b>mortes previstas em 28 dias</b><span id="mudou-peso" aria-live="polite"></span></p></div>
+  <div class="conta"><output class="grande" id="n-peso">24</output><svg class="vulto" viewBox="0 0 24 52" aria-hidden="true"><path d="M12 1.5a5 5.7 0 0 1 2.3 10.7v1.8l4.2 1.5q2.8 1 3 4.2l.7 12.3h-3.7L17.5 33v18H12.8V34h-1.600v17H6.5V33l-1-1H1.8l.7-12.3q.2-3.2 3-4.2l4.2-1.5v-1.8A5 5.7 0 0 1 12 1.5z"/></svg><p><b>mortes previstas em 28 dias</b><span id="mudou-peso" aria-live="polite"></span></p></div>
   <div class="itens" id="itens" role="group" aria-label="O que tirar"></div>
   <svg class="fios" id="fios" aria-hidden="true"></svg>
-  <p class="miudo">É associação, não causa.</p>
+  <p class="miudo">Associação não é causa.</p>
 </div></section>
 
 <section class="cena" data-cena="2" aria-labelledby="t2"><div class="quadro">
-  <h2 id="t2">Rede neural e estatística clássica empatam</h2>
-  <p class="frase" id="duelo-frase" aria-live="polite">Quem corre mais risco? Aponte. Depois, os dois modelos apontam.</p>
-  <div class="placar" id="placar"><p><b class="grande">66</b><span>duplas certas em cada 100, nos dois modelos. No sorteio, 50.</span></p><button type="button" class="botao" id="outra">Outra dupla</button></div>
+  <h2 id="t2">Quem corre mais risco?</h2>
+  <p class="frase" id="duelo-frase" aria-live="polite">Aponte uma pessoa. Depois apontam uma rede neural e a estatística clássica.</p>
+  <div class="placar" id="placar"><p><b class="grande">66</b><span>vezes em 100, cada um acerta quem morreu primeiro. No sorteio, 50.</span></p><button type="button" class="botao" id="outra">Outra dupla</button></div>
   <button type="button" class="alguem" id="lado-0"><span class="votos" id="votos-0"></span><span class="ficha"><b class="quem"></b><span class="tem"></span></span></button>
   <button type="button" class="alguem" id="lado-1"><span class="votos" id="votos-1"></span><span class="ficha"><b class="quem"></b><span class="tem"></span></span></button>
 </div></section>
@@ -85,15 +85,15 @@
 <section class="cena" data-cena="3" aria-labelledby="t3"><div class="quadro">
   <h2 id="t3">A mortalidade caiu, e o modelo não ficou sabendo</h2>
   <p class="frase" id="tempo-frase">Ele aprendeu com 2020 e 2021. Em 2023 e 2024, previu mortes demais.</p>
-  <div class="par"><p><output class="grande" id="n-previa">28</output><span>mortes previstas<br>em cada 100</span></p><p class="houve"><b class="grande">22</b><span>aconteceram</span></p></div>
-  <button type="button" class="botao cheio" id="atualizar" aria-pressed="false">Atualizar o treino</button>
+  <div class="par"><p><output class="grande" id="n-previa">28</output><span>mortes previstas<br>em cada 100</span></p><p class="houve"><b class="grande">22</b><span><svg class="vulto" viewBox="0 0 24 52" aria-hidden="true"><use href="#vulto"/></svg>aconteceram</span></p></div>
+  <button type="button" class="botao cheio" id="atualizar" aria-pressed="false">Atualizar os dados</button>
   <p class="legenda" id="sobra"></p>
 </div></section>
 
 <section class="cena" data-cena="4" aria-labelledby="t4"><div class="quadro fim">
   <h2 id="t4">Antes de trocar o modelo, atualize os dados</h2>
   <div class="ganhos" id="ganhos"></div>
-  <p class="miudo" id="unidade">Duplas a mais na ordem certa, em cada 100. O traço é a margem de erro de 95%.</p>
+  <p class="miudo" id="unidade">Acertos a mais em 100 duplas, ao apontar quem morreu primeiro. O traço é a margem de erro.</p>
 </div></section>
 </main>
 

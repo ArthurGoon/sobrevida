@@ -389,6 +389,10 @@ export class Cena {
     c.beginPath(); c.rect(x0, topo, larg, alt);
     for (const k of [0.25, 0.5, 0.75]) { c.moveTo(x0 + larg * k, topo + alt * 0.2); c.lineTo(x0 + larg * k, rodape); }
     c.moveTo(x0, topo + alt * 0.2); c.lineTo(x1, topo + alt * 0.2); c.stroke();
+    c.font = `700 ${alt * 0.135}px Lato, sans-serif`;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = rgb(entre(L.traco, L.parede, 0.15));
+    c.fillText("HOSPITAL", m, topo + alt * 0.108);
   }
 
   // A luz da porta no chão, na direção do sol
