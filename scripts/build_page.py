@@ -3,7 +3,7 @@
 Usage:  PYTHONPATH=src .venv/bin/python scripts/build_page.py
 
 The file holds the coefficients of Fine-Gray, the weights of the saved DeepHit, the parameters of
-the feature pipeline, aggregates of the test set (observed deaths by band of predicted risk) and
+the feature pipeline, aggregates of the test set (observed deaths by band of predicted risk and by age) and
 the comparison tables. It also holds the predictions made here for a few made-up patients, so that
 `tests/page.test.mjs` can check that the browser code gives the same curves as the Python code.
 """
@@ -25,6 +25,8 @@ OUT = ROOT / "docs" / "dados.json"
 GRID = np.asarray(config.GRID, dtype=float)
 # Bands of predicted 28-day risk. The last one is open: few patients have such a high prediction.
 BANDS = (0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50, 0.60, 0.70, 0.80, 1.0)
+# First age of each group of patients in the first scene. The last one is open.
+AGES = (18, *range(25, 101, 5))
 MODELS = ("deephit", "deepsurv", "finegray", "coxcs", "loghaz", "rsf")
 
 # Made-up patients: name shown in the page and answers. Everything not listed is "no".
@@ -133,6 +135,17 @@ def observed_bands(pred28: np.ndarray, time: np.ndarray, event: np.ndarray) -> l
     return out
 
 
+def observed_ages(age: np.ndarray, time: np.ndarray, event: np.ndarray) -> list[dict]:
+    """Observed 28-day deaths of test patients in each age group, whatever their condition."""
+    out = []
+    group = np.digitize(age, AGES) - 1
+    for k, first in enumerate(AGES):
+        m = group == k
+        dead = aalen_johansen(time[m], event[m], np.asarray([config.CALIB_TIME], dtype=float))
+        out.append({"de": first, "n": int(m.sum()), "mortes": round(float(dead[0]), 4)})
+    return out
+
+
 def comparison() -> list[dict]:
     """Test metrics per model and differences to Fine-Gray, over ten training samples.
 
@@ -199,7 +212,7 @@ def build() -> dict:
     pipe = FeaturePipeline.load(ROOT / "app" / "assets" / "feature_pipeline.joblib")
     fg, dh = load_trained("finegray"), load_trained("deephit")
     j = int(np.flatnonzero(GRID == config.CALIB_TIME)[0])
-    _, t, e, _ = load_split("test")
+    _, t, e, meta = load_split("test")
     test28 = get_predictions("test", "finegray")[:, j].astype(float)
 
     cases = [(n, patient(a, p)) for n, a, p in EXAMPLES]
@@ -212,6 +225,7 @@ def build() -> dict:
         "finegray": finegray_params(fg),
         "deephit": deephit_params(dh),
         "observado": observed_bands(test28, t, e),
+        "idades": observed_ages(meta["age"].to_numpy(), t, e),
         "n_teste": len(t),
         "periodos": periods(),
         "erro_amostras": error_range(),

@@ -59,6 +59,7 @@ body:not(.pronto) .cena{visibility:hidden}
 .pulso{stroke:#e0486c;stroke-width:6;stroke-dasharray:3 200;opacity:0}
 .convida .pulso{animation:pulso 1.5s .1s linear 2}
 @keyframes pulso{0%{stroke-dashoffset:0;opacity:1}85%{opacity:1}100%{stroke-dashoffset:-62;opacity:0}}
+.real{margin:12px 0 0;font-size:17px;line-height:1.3}
 .trilho input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;touch-action:pan-y}
 .trilho input:active{cursor:grabbing}
 .trilho input::-webkit-slider-thumb{width:44px;height:120px}
@@ -154,7 +155,7 @@ footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0
   summary{margin-top:2px}#form{left:-4px;padding:0 16px 18px}.perfil{margin:0 -16px;padding:12px 16px;font-size:16px}
   .itens{position:static;width:100%;margin-top:auto;grid-template-columns:1fr 1fr;gap:6px 22px}
   .item{font-size:16px;min-height:50px;gap:8px;border-bottom:1.5px solid var(--tinta)}.item b{font-size:24px}
-  .miudo{margin-top:10px;font-size:15px}
+  .miudo{margin-top:10px;font-size:15px}.real{margin-top:8px;font-size:16px;line-height:1.25}
   .quadro>.alguem{width:42vw;margin-left:-21vw}.quem{font-size:17px}.tem{font-size:15px}.votos span{font-size:15px;padding:3px 9px}
   .placar{width:100%;gap:10px}.placar .grande{font-size:72px}.placar p{font-size:17px}
   .par{margin-top:12px;gap:34px}.par .grande{font-size:76px}.par span{font-size:16px;line-height:1.2}
@@ -169,7 +170,7 @@ footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0
   .grande{font-size:64px}.conta{margin-top:14px}.conta p{font-size:16px;line-height:1.2}
   .trilho{height:86px}.comando>label{font-size:18px;margin-bottom:4px}
   [data-cena="1"] .frase{display:none}.frase{font-size:16px;margin-top:8px}
-  .item{min-height:44px}.miudo{margin-top:6px}
+  .item{min-height:44px}.miudo{margin-top:6px}.real{margin-top:5px;font-size:15px;line-height:1.2}
   .placar{display:flex;align-items:center;justify-content:space-between}.placar .grande{font-size:50px}.placar p{font-size:15px;gap:10px;line-height:1.2}.placar .botao{padding:8px 12px;line-height:1.1}
   .votos{gap:4px}.votos span{padding:2px 8px}.tem{line-height:1.2}
   .par .grande{font-size:60px}.par span{font-size:15px}.botao.cheio{min-height:52px;font-size:19px}

@@ -52,7 +52,7 @@ export function iniciar(d) {
     const h = innerHeight;
     const baixinha = h < 720;
     return {
-      alto: baixinha ? sobra(h - 186, 292, 0.55) : sobra(h - 217, 371, 0.6),
+      alto: baixinha ? sobra(h - 224, 292, 0.55) : sobra(h - 262, 371, 0.6),
       baixo: { cx: 0.5, hor: 0.455, f: 0.92, H: 1.85 }, dupla: { cx: 0.5, hor: 0.36, f: 0.92, H: 1.85 },
       virada: baixinha ? sobra(h - 160, 352, 0.55) : sobra(h - 193, 443, 0.6), porta: { cx: 0.5, hor: 0.34, f: 0.62, H: 3.7 },
     };
@@ -91,6 +91,13 @@ export function iniciar(d) {
     const n = inteiro(para) - inteiro(de);
     return n ? `${mortes(Math.abs(n))} a ${n > 0 ? "mais" : "menos"}` : "a conta não muda";
   };
+  // O que houve com todos os internados daquela idade, para comparar com a previsão
+  function vistoAos(idade) {
+    const i = d.idades.findLastIndex((g) => g.de <= idade);
+    const [grupo, seguinte] = [d.idades[i], d.idades[i + 1]];
+    const quem = seguinte ? `${grupo.de} a ${seguinte.de - 1} anos` : `${grupo.de} anos ou mais`;
+    return ["Aconteceu em 2023 e 2024: ", novo("b", {}, `${mortes(numero(grupo.mortes * 100))} em cada 100`), ` internados de ${quem}.`];
+  }
   function refazer(porOpcao = false) {
     const r = form.ler();
     const risco = contas.classico(r);
@@ -102,6 +109,7 @@ export function iniciar(d) {
       const anos = r.age - antes.idade;
       $("mudou").textContent = anos ? `${numero(Math.abs(anos))} ${Math.abs(anos) === 1 ? "ano" : "anos"} a ${anos > 0 ? "mais" : "menos"}: ${diferenca(antes.risco, risco)}` : `aos ${r.age} anos`;
     }
+    $("real").replaceChildren(...vistoAos(r.age));
     if (r.sex !== antes.r.sex) vestir(r.sex);
     if (porOpcao) antes = { idade: r.age, risco, r };
     escreverPerfil(r);

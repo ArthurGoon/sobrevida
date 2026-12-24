@@ -53,6 +53,15 @@ def test_observed_bands_are_aggregates_of_the_whole_test_set():
         assert all(x <= y for x, y in zip(b["curva"], b["curva"][1:], strict=False))
 
 
+def test_deaths_by_age_cover_the_whole_test_set():
+    groups = PAGE["idades"]
+    assert [g["de"] for g in groups] == [18, *range(25, 101, 5)]
+    assert sum(g["n"] for g in groups) == PAGE["n_teste"]
+    deaths = [g["mortes"] for g in groups]
+    assert deaths == sorted(deaths)  # older patients die more, in every group
+    assert groups[-1]["n"] == 717 and deaths[-1] == pytest.approx(0.3835, abs=1e-4)
+
+
 def test_expected_and_observed_by_period_come_from_the_tables():
     period = pd.read_csv(config.TABLES / "check_period.csv")
     deciles = pd.read_csv(config.TABLES / "check_period_deciles.csv")
