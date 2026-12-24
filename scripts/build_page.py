@@ -3,9 +3,10 @@
 Usage:  PYTHONPATH=src .venv/bin/python scripts/build_page.py
 
 The file holds the coefficients of Fine-Gray, the weights of the saved DeepHit, the parameters of
-the feature pipeline, aggregates of the test set (observed deaths by band of predicted risk and by age) and
-the comparison tables. It also holds the predictions made here for a few made-up patients, so that
-`tests/page.test.mjs` can check that the browser code gives the same curves as the Python code.
+the feature pipeline, aggregates of the test set (observed deaths by band of predicted risk and by
+age) and the comparison tables. It also holds the predictions made here for a few made-up patients,
+so that `tests/page.test.mjs` can check that the browser code gives the same curves as the Python
+code.
 """
 
 from __future__ import annotations

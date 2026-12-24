@@ -142,6 +142,7 @@ footer{position:relative;background:#3a0e20;color:#fdebec;padding:44px var(--mar
 footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0;margin-right:26px}
 
 @media (min-width:760px){.quadro>.conta{max-width:46vw}.conta p{max-width:none;white-space:nowrap}}
+@media (min-width:760px) and (max-width:1350px){[data-cena="0"] .conta{gap:16px}[data-cena="0"] .conta p{font-size:17px}}
 @media (max-width:759px){
   :root{--margem:20px}
   body{font-size:17px}
