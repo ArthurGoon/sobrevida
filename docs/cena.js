@@ -112,7 +112,7 @@ function partes(tipo, idade) {
     frente.closePath();
   };
   if (cabelo === "curto") franja(7.7, 5.2, 0.6);
-  if (cabelo === "careca") { frente.ellipse(-4.8, yc + 0.6, 0.9, 2.6, 0.15, 0, 7); frente.ellipse(4.8, yc + 0.6, 0.9, 2.6, -0.15, 0, 7); }
+  if (cabelo === "careca") { frente.ellipse(-4.7, yc + 0.4, 0.6, 2.2, 0.15, 0, 7); frente.ellipse(4.7, yc + 0.4, 0.6, 2.2, -0.15, 0, 7); }
   if (cabelo === "longo") { atras.addPath(simetrico([[0, yc + 8], [5, yc + 8, 6.9, yc + 4, 6.7, yc - 2], [6.6, yc - 8, 7.6, yc - 11, 6.6, yc - 15], [3, yc - 16.4, 0, yc - 16, 0, yc - 16]])); franja(8, 5.9, -1.5); }
   if (cabelo === "chanel") { atras.addPath(simetrico([[0, yc + 8], [5.4, yc + 8, 7.2, yc + 3.4, 7, yc - 2.4], [7, yc - 5, 6.6, yc - 6.6, 5.4, yc - 7.4], [0, yc - 7.4]])); franja(8, 6, -1.8); }
   if (cabelo === "coque") { frente.ellipse(0, yc + 8.8, 3, 2.7, 0, 0, 7); franja(7.6, 5.2, 0); }
@@ -389,6 +389,7 @@ export class Cena {
     c.beginPath(); c.rect(x0, topo, larg, alt);
     for (const k of [0.25, 0.5, 0.75]) { c.moveTo(x0 + larg * k, topo + alt * 0.2); c.lineTo(x0 + larg * k, rodape); }
     c.moveTo(x0, topo + alt * 0.2); c.lineTo(x1, topo + alt * 0.2); c.stroke();
+    if (L.clarao < 0.5) return; // à noite a placa apaga
     c.font = `700 ${alt * 0.135}px Lato, sans-serif`;
     c.textAlign = "center"; c.textBaseline = "middle";
     c.fillStyle = rgb(entre(L.traco, L.parede, 0.15));
@@ -417,11 +418,13 @@ export class Cena {
     const achata = Math.min(0.5, this.lente.H / foco.z);
     c.save(); c.translate(x, y); c.scale(1, achata);
     let g = c.createRadialGradient(0, 0, 0, 0, 0, r);
-    g.addColorStop(0, rgb(L.brilho, 0.7 * foco.forca)); g.addColorStop(0.7, rgb(L.brilho, 0.3 * foco.forca)); g.addColorStop(1, rgb(L.brilho, 0));
+    g.addColorStop(0, rgb(L.brilho, 0.55 * foco.forca)); g.addColorStop(0.7, rgb(L.brilho, 0.3 * foco.forca)); g.addColorStop(1, rgb(L.brilho, 0));
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.restore();
-    g = c.createLinearGradient(0, 0, 0, y);
-    g.addColorStop(0, rgb(L.brilho, 0.26 * foco.forca)); g.addColorStop(1, rgb(L.brilho, 0.05 * foco.forca));
-    c.fillStyle = g; c.beginPath(); c.moveTo(x - r * 0.16, 0); c.lineTo(x + r * 0.16, 0); c.lineTo(x + r * 0.86, y); c.lineTo(x - r * 0.86, y); c.fill();
+    // claridade larga em volta da pessoa, como a de uma luminária
+    const alto = r * 1.5;
+    g = c.createRadialGradient(x, y - alto * 0.55, 0, x, y - alto * 0.55, alto);
+    g.addColorStop(0, rgb(L.brilho, 0.3 * foco.forca)); g.addColorStop(1, rgb(L.brilho, 0));
+    c.fillStyle = g; c.fillRect(x - alto, y - alto * 1.6, alto * 2, alto * 2.1);
   }
 
   // Tamanho e balanço da pessoa neste quadro
@@ -452,7 +455,7 @@ export class Cena {
     if (forca < 0.02) return;
     const { s, x, chao } = this.postura(q);
     const desvio = this.focos.some((f) => f.forca > 0.3) ? 0 : (q.x - (this.porta?.x ?? 0)) * 0.05;
-    const comprida = Math.min(1.15, q.z * 0.16);
+    const comprida = this.focos.some((f) => f.forca > 0.3) ? 0.4 : Math.min(1.15, q.z * 0.16);
     const [tx, ty] = this.ponto(q.x + (this.sol * 1.1 + desvio) * comprida, q.z - comprida);
     const [bx, by] = this.ponto(q.x, q.z);
     p.setTransform(s, 0, (tx - bx) / 100, (ty - by) / 100, x, chao);

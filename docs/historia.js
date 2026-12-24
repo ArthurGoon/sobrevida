@@ -36,8 +36,7 @@ export function iniciar(d) {
   const gente = plateia({ ...montagem, sexo: 2 });
   const ela = gente[Math.floor(montagem.fileiras[0] / 2)];
   const ordem = espalhar(gente, ela);
-  const alguem = plateia({ fileiras: [1], largura: 1, z0: 3, passo: 1 })[0];
-  Object.assign(alguem, { some: 0, alvoSome: 0 });
+  const dois = [0, 1].map((k) => ({ ...plateia({ fileiras: [1], largura: 1, z0: 3, passo: 1 })[0], roupa: k ? 4 : 5, calca: 1, pele: k ? 3 : 1, some: 0, alvoSome: 0 }));
   // No celular o texto tem altura fixa: a multidão ocupa o que sobra entre o título e o controle
   const sobra = (frente, fundo, f) => {
     const [zf, h] = [montagem.z0 * montagem.passo ** (montagem.fileiras.length - 1), $("palco").clientHeight];
@@ -48,18 +47,18 @@ export function iniciar(d) {
     if (!estreita()) {
       const alto = { cx: 0.7, hor: 0.085, f: 0.68, H: 9 };
       const baixo = { cx: 0.62, hor: 0.34, f: 1, H: 1.75 };
-      return { alto, baixo, dupla: baixo, virada: alto, porta: { cx: 0.72, hor: 0.25, f: 2.1, H: 2.4 } };
+      return { alto, baixo, dupla: baixo, virada: alto, porta: { cx: 0.5, hor: 0.27, f: 1, H: 2.9 } };
     }
     const h = innerHeight;
     const baixinha = h < 720;
     return {
       alto: baixinha ? sobra(h - 186, 292, 0.55) : sobra(h - 217, 371, 0.6),
       baixo: { cx: 0.5, hor: 0.455, f: 0.92, H: 1.85 }, dupla: { cx: 0.5, hor: 0.36, f: 0.92, H: 1.85 },
-      virada: baixinha ? sobra(h - 160, 352, 0.55) : sobra(h - 193, 443, 0.6), porta: { cx: 0.42, hor: 0.37, f: 1.3, H: 2.4 },
+      virada: baixinha ? sobra(h - 160, 352, 0.55) : sobra(h - 193, 443, 0.6), porta: { cx: 0.5, hor: 0.34, f: 0.62, H: 3.7 },
     };
   };
   const porta = estreita() ? { x: 0.3, z: 22, largura: 5, altura: 4 } : { x: 0.6, z: 19, largura: 5.4, altura: 4.2 };
-  const palco = new Cena($("palco"), { pessoas: [...gente, alguem], porta, lente: lentes().alto });
+  const palco = new Cena($("palco"), { pessoas: [...gente, ...dois], porta, lente: lentes().alto });
   Object.assign(palco, { pertoZ: montagem.z0, longeZ: porta.z - 2.5, nevoa: 0.42 });
 
   if (estreita()) { // a multidão usa a largura da tela
@@ -215,7 +214,7 @@ export function iniciar(d) {
     if (atual === 1) { contar(inteiro(risco)); ela.alvoK = 0; ela.alvoIdade = base.age - (item?.anos ?? 0) * 1.6; palco.pedir(); }
   }
   // Fios entre o corpo dela e cada item
-  const lugarDela = () => (estreita() ? [0.02, 5.6] : [0.05, 3.3]);
+  const lugarDela = () => (estreita() ? [0.02, 5.6] : [-0.12, 3.3]);
   function ligar() {
     const s = $("fios");
     s.replaceChildren();
@@ -228,8 +227,8 @@ export function iniciar(d) {
       const r = b.getBoundingClientRect();
       const { x: px, y: py } = ITENS[i];
       const [cx, cy] = palco.ponto(x + (px * alto) / 100, z, (py * alto) / 100, lente);
-      const [bx, by] = [r.left - caixa.left, r.top - caixa.top + r.height / 2];
-      svg(s, "path", { d: `M${cx} ${cy}L${bx - 34} ${by}H${bx}` });
+      const [bx, by] = [r.left - caixa.left, r.bottom - caixa.top];
+      svg(s, "path", { d: `M${cx} ${cy}L${bx - 40} ${by}H${r.right - caixa.left}`, class: "fio" });
       svg(s, "circle", { cx, cy, r: 5 });
     });
   }
@@ -238,7 +237,6 @@ export function iniciar(d) {
   const nada = Object.fromEntries(CAMPOS.map((c) => [c, 2]));
   const paciente = ({ tem, ...resto }) => ({ ...base, ...nada, ...BASE_DUPLA, ...resto, ...Object.fromEntries(tem.map((c) => [c, 1])) });
   const lados = [$("lado-0"), $("lado-1")];
-  const dois = [ela, alguem];
   const lugares = () => (estreita() ? [-1, 1].map((l) => [(l * 0.245 * innerWidth * 5.1) / (0.92 * $("palco").clientHeight), 5.1]) : [[-0.42, 3.5], [1.18, 3.5]]);
   let vez = 0;
   let apontou = false;
@@ -246,7 +244,7 @@ export function iniciar(d) {
     apontou = false;
     $("placar").classList.remove("aparece");
     $("t2").textContent = "Quem corre mais risco?";
-    $("duelo-frase").textContent = "Aponte uma pessoa. Depois apontam uma rede neural e a estatística clássica.";
+    $("duelo-frase").textContent = "Dois pacientes fictícios. Toque em quem deve ser atendido primeiro.";
     DUPLAS[vez].forEach((ficha, k) => {
       const p = dois[k];
       trocarSexo(p, ficha.sex);
@@ -266,7 +264,7 @@ export function iniciar(d) {
     const riscos = DUPLAS[vez].map((f) => { const r = paciente(f); return [contas.classico(r), contas.rede(r)]; });
     const escolhas = [0, 1].map((m) => (riscos[0][m] > riscos[1][m] ? 0 : 1));
     lados.forEach((b) => { b.disabled = true; });
-    [["voce", "Você", k], ["classico", "Estatística clássica", escolhas[0]], ["rede", "Rede neural", escolhas[1]]].forEach(([classe, nome, lado], i) => {
+    [["voce", "Sua escolha", k], ["classico", "Estatística clássica", escolhas[0]], ["rede", "Rede neural", escolhas[1]]].forEach(([classe, nome, lado], i) => {
       const v = novo("span", { className: classe, textContent: nome });
       v.style.setProperty("--i", i);
       $(`votos-${lado}`).append(v);
@@ -275,8 +273,8 @@ export function iniciar(d) {
     depois(1100, () => {
       palco.focos.forEach((f, i) => { f.alvo = juntos ? (i === escolhas[0] ? 1 : 0.35) : 0.72; });
       palco.pedir();
-      $("duelo-frase").textContent = !juntos ? "Os dois modelos discordam nesta dupla." : escolhas[0] === k ? "Os dois modelos concordam com você." : "Os dois modelos apontam a outra pessoa.";
-      $("t2").textContent = "Rede neural e estatística clássica empatam";
+      $("duelo-frase").textContent = !juntos ? "Os dois modelos discordam nesta dupla." : escolhas[0] === k ? "Os dois modelos escolhem a mesma pessoa que você." : "Os dois modelos escolhem a outra pessoa.";
+      $("t2").textContent = "Rede neural e estatística clássica acertam igual";
       $("placar").classList.add("aparece");
     });
   }
@@ -301,9 +299,9 @@ export function iniciar(d) {
     $("atualizar").setAttribute("aria-pressed", novoTreino);
     $("atualizar").textContent = novoTreino ? "Voltar aos dados antigos" : "Atualizar os dados";
     $("t3").textContent = novoTreino ? "Com dados recentes, a previsão volta ao lugar" : "A mortalidade caiu, e o modelo não ficou sabendo";
-    $("tempo-frase").textContent = novoTreino ? "É o mesmo modelo, agora treinado com 2023 e 2024." : "Ele aprendeu com 2020 e 2021. Em 2023 e 2024, previu mortes demais.";
+    $("tempo-frase").textContent = novoTreino ? "É o mesmo modelo, agora treinado com 2023 e 2024." : "A estatística clássica de 2020 e 2021 previu mortes demais em 2023 e 2024.";
     levar(Number($("n-previa").textContent), n, ms, (v) => { $("n-previa").textContent = numero(v); });
-    $("sobra").textContent = `${excesso === 1 ? "1 morte prevista" : `${excesso} mortes previstas`} a mais`;
+    $("sobra").querySelector("span").textContent = `${excesso === 1 ? "1 morte prevista" : `${excesso} mortes previstas`} a mais`;
     luz(novoTreino ? "manha" : "velha");
     palco.alvoSol = novoTreino ? 0.1 : 0.95;
     contar(n);
@@ -316,15 +314,34 @@ export function iniciar(d) {
   }
   $("atualizar").addEventListener("click", () => { novoTreino = !novoTreino; largar(); $("sobra").classList.remove("aparece"); ordem.forEach((p) => { p.marca = false; }); mostrarTreino(); });
 
-  // Cena 5: o ganho de cada troca
-  const ganhos = [["Trocar pela rede neural", "rede"], ["Atualizar os dados", "recente"]].map(([nome, chave]) => {
-    const [v, de, ate] = d.ganhos.find((g) => g.nome === chave).ganho.map((g) => g * 100);
-    const barra = novo("div", { className: `ganho ${chave}` }, novo("span", { textContent: nome }), novo("i", {}, novo("em", {})), novo("b", { textContent: sinal(v, 1) }));
-    const p = (x) => `${((x + 0.4) / 3.9) * 100}%`;
-    for (const [k, x] of [["--zero", p(0)], ["--valor", `${(v / 3.9) * 100}%`], ["--de", p(de)], ["--margem", `${((ate - de) / 3.9) * 100}%`]]) barra.style.setProperty(k, x);
-    return barra;
+  // Cena 5: o ganho de cada troca, em gente: uma pessoa por acerto a mais em 1.000 duplas
+  const ganhos = ["rede", "recente"].map((nome) => {
+    const [n, de, ate] = d.ganhos.find((g) => g.nome === nome).ganho.map((g) => Math.round(g * 1000));
+    const e = $(`ganho-${nome}`);
+    e.querySelector("b").textContent = sinal(n);
+    e.querySelector("span").textContent = `margem de erro: ${sinal(de).replace("+", "")} a ${ate}`;
+    return n;
   });
-  $("ganhos").append(...ganhos);
+  function juntarGanhos() {
+    const h = $("palco").clientHeight;
+    const lente = lentes().porta;
+    const [colunas, vao, z0] = estreita() ? [5, 0.5, 6.4] : [7, 0.66, 6.3];
+    const meio = (parte, z) => ((parte - lente.cx) * innerWidth * z) / (lente.f * h);
+    const centros = estreita() ? [0.17, 0.65] : [0.17, 0.69];
+    let k = 0;
+    gente.forEach((p) => { p.alvoSome = 0; p.alvoK = 0; p.marca = false; });
+    ganhos.forEach((n, g) => {
+      for (let i = 0; i < n; i++) {
+        const p = gente[k++];
+        const r = Math.floor(i / colunas);
+        const naFila = Math.min(colunas, n - r * colunas);
+        const z = z0 + r * 0.85;
+        const x = meio(centros[g], z0) + ((i % colunas) - (naFila - 1) / 2) * vao + (r % 2 ? 0.16 : -0.16) + (p.sorte - 0.5) * 0.12;
+        p.alvoSome = 1;
+        palco.levar(p, x, z, 1500);
+      }
+    });
+  }
 
   // A passagem de uma cena para outra
   function luz(nome) { document.body.dataset.luz = nome; palco.iluminar(nome, 1100); }
@@ -336,7 +353,7 @@ export function iniciar(d) {
       p.alvoSome = mostrar ? 1 : 0; p.marca = false;
       if (p.x !== x || p.z !== p.casaZ || p.caminho) palco.levar(p, x, p.casaZ, 1200);
     });
-    alguem.alvoSome = 0;
+    dois.forEach((p) => { p.alvoSome = 0; });
     palco.focos.forEach((f) => { f.alvo = 0; });
   }
   palco.focos = [0, 1].map(() => ({ x: 0, z: 3.5, forca: 0, alvo: 0 }));
@@ -351,7 +368,7 @@ export function iniciar(d) {
       depois(900, () => passarOsDias(() => depois(900, demonstrar)));
     },
     () => {
-      luz("manha"); palco.enquadrar(lentes().baixo); palco.alvoSol = 0.5; estreita() ? voltarMultidao() : voltarMultidao(true, 0.66, 0.85); vestir(2); envelhecer(base.age);
+      luz("manha"); palco.enquadrar(lentes().baixo); palco.alvoSol = 0.5; estreita() ? voltarMultidao() : voltarMultidao(true, 0.43, -0.4); vestir(2); envelhecer(base.age);
       Object.assign(ela, { alvoK: 0, bengala: false });
       palco.levar(ela, ...lugarDela(), 1500);
       tirar(tirado);
@@ -363,7 +380,7 @@ export function iniciar(d) {
         const [x, z] = lugares()[k];
         Object.assign(palco.focos[k], { x, z, alvo: 0.72 });
         p.alvoSome = 1;
-        if (k) { p.x = x + 0.5; p.z = z + 1.6; }
+        p.x = x + (k ? 0.5 : -0.5); p.z = z + 1.6;
         palco.levar(p, x, z, 1300);
       });
       montarDupla();
@@ -374,7 +391,7 @@ export function iniciar(d) {
       $("sobra").classList.remove("aparece");
       mostrarTreino(900);
     },
-    () => { luz("manha"); palco.enquadrar(lentes().porta, 1700); palco.alvoSol = 0; voltarMultidao(false); document.querySelector(".fim").classList.add("aparece"); },
+    () => { luz("manha"); palco.enquadrar(lentes().porta, 1500); palco.alvoSol = 0.3; voltarMultidao(false); juntarGanhos(); },
   ];
   function irPara(n) {
     if (n === atual) return;
@@ -399,6 +416,7 @@ export function iniciar(d) {
     palco.medir(...nova);
     if (!palco.viagem && atual >= 0) { palco.lente = { ...lentes()[["alto", "baixo", "dupla", "virada", "porta"][atual]] }; }
     ajustarDupla();
+    if (atual === 4) juntarGanhos();
     chaveTraco = "";
     desenharTraco(form.ler());
     ligar();
