@@ -26,7 +26,7 @@ const REGIOES = { N: "Norte", NE: "Nordeste", CO: "Centro-Oeste", SE: "Sudeste",
 const LEITURAS = ["classico", "rede", "real"];
 const PASSAGEM = 5600; // tempo dos 28 dias
 
-const pessoasDe = (risco) => Math.round(Math.min(risco, TETO) * 100);
+const pessoasDe = (risco) => (risco < 0.01 ? 0 : Math.round(Math.min(risco, TETO) * 100));
 const contagem = (risco) => (risco > TETO ? "mais de 80" : risco < 0.01 ? "menos de 1" : numero(risco * 100));
 const mortes = (risco) => (risco < 0.015 ? "morte" : "mortes");
 
@@ -121,6 +121,14 @@ export function iniciarPaciente(d) {
     });
   }
 
+  // Termina a passagem dos números, para o título nunca ficar no paciente anterior
+  function assentar() {
+    parar();
+    vistas = Object.fromEntries(LEITURAS.map((l) => [l, estado.curvas[l][DIA28]]));
+    escreverContagens();
+    titular();
+  }
+
   function escreverContagens() {
     for (const nome of LEITURAS) {
       const v = vistas[nome];
@@ -156,7 +164,8 @@ export function iniciarPaciente(d) {
     const palco = $("palco");
     palco.dataset.leitura = estado.leitura;
     palco.classList.toggle("comparando", Boolean(comparar));
-    const atual = dia === 28 ? pessoasDe(vistas[estado.leitura]) : dia ? pessoasDe(curva()[dia - 1]) : 0;
+    const risco = dia === 28 ? vistas[estado.leitura] : dia ? curva()[dia - 1] : 0;
+    const atual = pessoasDe(risco);
     const [menos, mais] = comparar ? [Math.min(comparar.sem, comparar.com), Math.max(comparar.sem, comparar.com)] : [atual, atual];
     const estadoNovo = comparar && comparar.com > comparar.sem ? "a-mais" : "a-menos";
     ordem.forEach((quem, posicao) => {
@@ -173,15 +182,17 @@ export function iniciarPaciente(d) {
     };
     if (comparar) {
       const sobe = comparar.com > comparar.sem;
+      const [semEla, comEla] = comparar.casos;
       $("legenda").replaceChildren(
-        ...item("partiu", menos, `mortes ${sobe ? "sem" : "com"} ${comparar.frase}`),
-        ...item(`${estadoNovo} outra`, `${mais - menos} a ${sobe ? "mais" : "menos"}`, "com a resposta. A conta diz quantas, não quais."),
+        ...item("partiu", menos, `${menos === 1 ? "morte" : "mortes"} ${sobe ? semEla : comEla}`),
+        ...item(`${estadoNovo} outra`, `${mais - menos} a ${sobe ? "mais" : "menos"}`, `${sobe ? comEla : `do que ${semEla}`}. A conta diz quantas, não quais.`),
       );
     } else {
-      const verbo = estado.leitura === "real" ? "morreram" : "mortes previstas";
+      const verbo = estado.leitura === "real" ? ["morreu", "morreram"] : ["morte prevista", "mortes previstas"];
+      const passou = risco > TETO;
       $("legenda").replaceChildren(
-        ...item("partiu", atual, `${verbo} até o dia ${dia}`),
-        ...item("segue outra", 100 - atual, innerWidth < 760 ? "os demais" : "tiveram alta ou seguem internados"),
+        ...item("partiu", passou ? "Mais de 80" : atual, `${verbo[atual === 1 ? 0 : 1]} até o dia ${dia}`),
+        ...item("segue outra", passou ? "Menos de 20" : 100 - atual, innerWidth < 760 ? "os demais" : "tiveram alta ou seguem internados"),
       );
     }
     marcarDia();
@@ -252,7 +263,7 @@ export function iniciarPaciente(d) {
   }
 
   function passarOsDias() {
-    parar();
+    assentar();
     estado.comparar = null;
     const de = estado.dia >= 28 ? 0 : estado.dia;
     passando = true;
@@ -267,15 +278,15 @@ export function iniciarPaciente(d) {
   // Capítulo 2: o que cada resposta muda, em pessoas
   function listarEfeitos(r, risco) {
     const itens = [];
-    const item = (nome, frase, troca, detalhe) => {
+    const item = (nome, frase, troca, casos = [`sem ${frase}`, `com ${frase}`], detalhe = "") => {
       const sem = Math.round(classico({ ...r, ...troca })[DIA28] * 100);
       const com = Math.round(risco * 100);
-      if (sem !== com) itens.push({ nome, frase, sem, com, detalhe });
+      if (sem !== com) itens.push({ nome, frase, sem, com, casos, detalhe });
     };
-    if (r.age >= 28) item(`${r.age} anos, em vez de ${r.age - 10}`, `${r.age} anos, em vez de ${r.age - 10}`, { age: r.age - 10 }, "idade");
-    if (r.sex === 1) item("Sexo masculino", "sexo masculino", { sex: 2 });
-    if (r.region !== "SE") item(`Hospital no ${REGIOES[r.region]}, em vez do Sudeste`, `hospital no ${REGIOES[r.region]}`, { region: "SE" });
-    if (r.n_doses) item(`${r.n_doses} ${r.n_doses === 1 ? "dose" : "doses"} contra covid`, `${r.n_doses} ${r.n_doses === 1 ? "dose" : "doses"} contra covid`, { n_doses: 0, covid_vax: 2 });
+    if (r.age >= 28) item(`${r.age} anos, em vez de ${r.age - 10}`, `${r.age} anos, em vez de ${r.age - 10}`, { age: r.age - 10 }, [`aos ${r.age - 10} anos`, `aos ${r.age} anos`], "idade");
+    if (r.sex === 1) item("Sexo masculino", "sexo masculino", { sex: 2 }, ["se fosse mulher", "sendo homem"]);
+    if (r.region !== "SE") item(`Hospital no ${REGIOES[r.region]}, em vez do Sudeste`, `hospital no ${REGIOES[r.region]}`, { region: "SE" }, ["no Sudeste", `no ${REGIOES[r.region]}`]);
+    if (r.n_doses) item(`${r.n_doses} ${r.n_doses === 1 ? "dose" : "doses"} contra covid`, `${r.n_doses} ${r.n_doses === 1 ? "dose" : "doses"} contra covid`, { n_doses: 0, covid_vax: 2 }, ["sem vacina de covid", `com ${r.n_doses} ${r.n_doses === 1 ? "dose" : "doses"} de vacina`]);
     if (r.VACINA === 1) item("Vacina da gripe", "vacina da gripe", { VACINA: 2 });
     for (const [c, [nome, frase]] of Object.entries(NOMES)) if (r[c] === 1) item(nome, frase, { [c]: 2 });
     const alto = risco > TETO;
@@ -286,7 +297,7 @@ export function iniciarPaciente(d) {
     $("efeitos-titulo").textContent = alto || !maior ? `${quem}, nenhuma resposta sozinha explica o risco previsto`
       : maior.detalhe === "idade" ? `${quem}, dez anos de idade são o que mais aumenta o risco previsto`
         : `${quem}, ${maior.frase} é a resposta que mais aumenta o risco previsto`;
-    $("efeitos-nota").textContent = alto ? "Com risco acima de 80 em 100, tirar uma resposta quase não muda a conta. Desmarque algumas para ver a diferença de cada uma."
+    $("efeitos-nota").textContent = alto ? "A página para de contar em 80, então a diferença de cada resposta não aparece aqui. Desmarque algumas para ver."
       : vistos.length ? "Mortes previstas em 100 pacientes, sem e com cada resposta. Toque em uma linha para ver a diferença entre as 100 pessoas."
         : "Nenhuma das respostas marcadas muda a contagem em 100 pessoas.";
     $("efeitos").replaceChildren(...vistos.map((i) => {
@@ -296,8 +307,13 @@ export function iniciarPaciente(d) {
         novo("span", { className: "conta" }, `${i.sem} `, novo("em", { textContent: "→", ariaHidden: "true" }), novo("span", { className: "oculto", textContent: " para " }), novo("b", { textContent: i.com })),
         fila(dif), novo("span", { className: `dif ${dif > 0 ? "sobe" : "desce"}`, textContent: `${Math.abs(dif)} a ${dif > 0 ? "mais" : "menos"}` }));
       b.setAttribute("aria-pressed", false);
-      b.addEventListener("click", () => comparar(estado.comparar?.nome === i.nome ? null : i));
-      b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") comparar(i); });
+      // o mouse já abre a linha ao passar; o primeiro clique confirma e o segundo fecha
+      let soPassou = false;
+      b.addEventListener("click", () => {
+        comparar(estado.comparar?.nome === i.nome && !soPassou ? null : i);
+        soPassou = false;
+      });
+      b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { soPassou = true; comparar(i); } });
       return novo("li", {}, b);
     }));
     primeira = vistos[0] ?? null;
@@ -314,14 +330,11 @@ export function iniciarPaciente(d) {
     return s;
   }
   function comparar(item) {
-    parar();
-    vistas = Object.fromEntries(LEITURAS.map((l) => [l, estado.curvas[l][DIA28]]));
-    escreverContagens();
     estado.comparar = item;
     estado.leitura = "classico";
     estado.dia = 28;
     [...$("efeitos").querySelectorAll("button")].forEach((b) => b.setAttribute("aria-pressed", b.querySelector(".nome").textContent === item?.nome));
-    titular();
+    assentar();
     desenharTira();
     mostrar();
   }
@@ -339,8 +352,8 @@ export function iniciarPaciente(d) {
   }
   $("dia").addEventListener("input", () => {
     tocada = true;
-    parar();
     Object.assign(estado, { dia: Number($("dia").value), comparar: null });
+    assentar();
     mostrar();
   });
   $("passar").addEventListener("click", () => {

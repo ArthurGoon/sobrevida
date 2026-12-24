@@ -38,7 +38,7 @@
     <h1 id="titulo">De cada 100 pacientes como esta mulher de 72 anos, o modelo prevê <strong>24 mortes</strong> no hospital em até 28 dias.</h1>
     <div class="resposta">
       <p>Em uma internação respiratória grave, uma rede neural prevê o risco melhor que a estatística clássica?</p>
-      <p><b>Empatam. Dados recentes ajudaram mais que trocar de modelo.</b></p>
+      <p><b>No geral, empatam. Dados recentes ajudaram mais que trocar de modelo.</b></p>
     </div>
   </div>
 
@@ -59,7 +59,7 @@
         <input type="range" id="dia" min="0" max="28" value="28" aria-label="Dia da internação">
       </div>
     </div>
-    <p class="porque" id="porque">Aconteceu menos porque a mortalidade caiu depois do treino. <a href="#tempo">Veja a previsão envelhecer</a></p>
+    <p class="porque" id="porque">A mortalidade caiu, e o modelo clássico seguiu prevendo a de antes. <a href="#tempo">Veja a previsão envelhecer</a></p>
   </div>
 
   <form id="form" autocomplete="off">
@@ -119,7 +119,7 @@
     <div class="empate">
       <div class="empate-texto">
         <h2>Em 100 pares, os dois modelos acertam a ordem em 66</h2>
-        <p>Um par são dois internados de 2023 e 2024. O modelo acerta quando dá o risco maior a quem morreu. Se os dois morreram, a quem morreu primeiro. No sorteio, acertaria 50.</p>
+        <p>Um par são dois internados de 2023 e 2024, e pelo menos um deles morreu. O modelo acerta quando dá o risco maior a quem morreu, ou a quem morreu primeiro. No sorteio, acertaria 50.</p>
         <p>A rede só leva vantagem clara para separar quem morre na primeira semana: 67,3 contra 65,9.</p>
         <button type="button" class="botao" id="rever-pares">Contar de novo</button>
       </div>
@@ -155,7 +155,7 @@
   <h2 id="fecho-titulo">Antes de trocar o modelo, atualize os dados.</h2>
   <div>
     <svg id="ganhos" role="img" aria-label="Pares a mais na ordem certa em 100: trocar pela rede neural, mais 0,2; treinar com dados recentes, mais 2,7"></svg>
-    <p>Pares a mais na ordem certa, em 100. O traço é a margem de erro de 95%. O ganho da rede é a média de dez amostras de treino. O dos dados recentes vem de um treino só, com 2023 e 2024, testado nos mesmos anos em municípios que ele não viu. Ele mostra quanto se perde com um treino antigo. Não promete o mesmo no ano seguinte.</p>
+    <p>Pares a mais na ordem certa, em 100. O traço é a margem de erro de 95%. O ganho da rede é a média de dez amostras de treino. O dos dados recentes vem de uma rodada só, com 2023 e 2024, sempre testada em municípios que o modelo não viu, e a margem dele não inclui a troca da amostra. Ele mostra quanto se perde com um treino antigo. Não promete o mesmo no ano seguinte.</p>
   </div>
 </section>
 
@@ -169,7 +169,7 @@
   <div>
     <h3>Limites</h3>
     <p>Quase ninguém tinha três doses de vacina em 2020 e 2021. O efeito delas aqui é uma extrapolação.</p>
-    <p>Raça, zona e gestação entram nos modelos, mas ficam fixas: branca, urbana e não gestante, com infecção adquirida fora do hospital.</p>
+    <p>Raça, zona e gestação entram nos modelos, mas ficam fixas: branca, urbana, não gestante e sem parto recente, com infecção adquirida fora do hospital.</p>
     <p>De 11% a 12% das internações de cada ano não têm desfecho conhecido e ficaram fora. Mortes depois da alta não aparecem.</p>
   </div>
   <details>
@@ -186,7 +186,7 @@
 </main>
 
 <footer class="folha">
-  <p>Dados: <a href="https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026">SIVEP-Gripe</a>, base pública e anônima do Ministério da Saúde. Treino com 100 mil internações de adultos de 2020 e 2021, teste em todas as 194.612 de 2023 e 2024.</p>
+  <p>Dados: <a href="https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026">SIVEP-Gripe</a>, base pública e anônima do Ministério da Saúde. Treino com 100 mil internações de adultos de 2020 e 2021, teste em todas as 194.612 de 2023 e 2024 com desfecho conhecido.</p>
   <p><a href="https://github.com/ArthurGoon/sobrevida">Método, código e resultados completos</a>. Arthur Gon.</p>
 </footer>
 </body>

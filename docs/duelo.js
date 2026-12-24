@@ -62,7 +62,9 @@ export function iniciarDuelo(d) {
     });
     const real = contas.map((x) => Math.round(x.real * 100));
     real.forEach((v, i) => { $(`real-${i}`).replaceChildren(novo("b", { textContent: v }), " em cada 100 internados com risco parecido morreram"); });
-    $("duelo-frase").textContent = `${c === r ? "Os dois modelos apontam a mesma pessoa." : "Aqui os dois modelos discordam."} Quem corre menos risco às vezes também morre: por isso nenhum modelo acerta sempre.`;
+    $("duelo-frase").textContent = c === r
+      ? "Os dois modelos apontam a mesma pessoa. Quem corre menos risco às vezes também morre: por isso nenhum modelo acerta sempre."
+      : "Aqui os dois modelos discordam. Os números abaixo usam as faixas de risco do modelo clássico, então não servem de desempate.";
     $("outra").hidden = false;
     $("outra").focus({ preventScroll: true });
   }
