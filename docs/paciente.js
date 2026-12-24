@@ -285,6 +285,8 @@ export function iniciarPaciente(d) {
     estado.comparar = null;
     const de = estado.dia >= 28 ? 0 : estado.dia;
     passando = true;
+    estado.dia = de;
+    mostrar(); // o botão vira pausa no mesmo instante
     const andar = levar(0, 1, PASSAGEM * (1 - de / 28), (t) => {
       // devolve ao tempo o passo igual: os dias não aceleram nem freiam
       const dia = Math.round(de + (1 - (1 - t) ** (1 / 3)) * (28 - de));
@@ -382,7 +384,7 @@ export function iniciarPaciente(d) {
   });
   // Ao chegar no capítulo 2, a maior diferença já aparece entre as 100 pessoas; na volta, a contagem.
   new IntersectionObserver(([v]) => {
-    if (v.isIntersecting && !estado.comparar && primeira) comparar(primeira);
+    if (v.isIntersecting && !estado.comparar && primeira && !(passando && tocada)) comparar(primeira);
     else if (!v.isIntersecting && estado.comparar && v.boundingClientRect.top > 0) comparar(null);
   }, { rootMargin: "0px 0px -35% 0px" }).observe($("efeitos"));
 

@@ -203,7 +203,7 @@ footer{padding:36px 0 60px;display:flex;flex-wrap:wrap;justify-content:space-bet
   .dias{grid-template-columns:36px minmax(0,1fr);gap:12px}#passar{width:36px;height:36px;margin-top:22px}
   form{padding-top:22px}.exemplos button{min-height:44px}.opcoes span,.marca span{padding:9px 13px}
   .mudancas{padding-top:44px;min-height:0}.mudancas h2{font-size:27px}
-  .noite{padding:64px 0}.guia{font-size:17px;min-height:76px}.quem{font-size:20px}.tem{font-size:15px;padding:0;min-height:45px}.duelo{column-gap:8px}.duelo.respondido{--alto:21vh}.lado .aponte{padding-inline:8px;font-size:15px}.lado p{padding:8px 6px 0;font-size:15px}.voto{font-size:14px;padding:5px 8px}.votos{flex-direction:column;align-items:center;justify-content:flex-start;min-height:104px;gap:5px}
+  .noite{padding:52px 0 64px}.guia{font-size:17px;min-height:76px}.quem{font-size:20px}.tem{font-size:15px;padding:0;min-height:45px}.duelo{column-gap:8px}.duelo.respondido{--alto:21vh}.lado .aponte{padding-inline:8px;font-size:15px}.lado p{padding:8px 6px 0;font-size:15px}.voto{font-size:14px;padding:5px 8px}.votos{flex-direction:column;align-items:center;justify-content:flex-start;min-height:104px;gap:5px}
   .empate{display:block;margin-top:70px}.pares{gap:20px;margin-top:26px}.pares figcaption{display:block}.pares figcaption b{font-size:58px;display:block}
   .tempo{padding:64px 0 56px}.tempo>.folha{display:flex;flex-direction:column;align-items:stretch;gap:0}.tempo-texto{display:contents}.tempo-grafico{order:1;margin-top:8px}#tempo-texto,.erro{order:2}#tempo-texto{margin-top:20px;min-height:77px}.erro{min-height:112px}#tempo-titulo{max-width:none;min-height:3.36em}.rola table{min-width:560px}
   .fecho{display:block;padding:64px 0 50px}.fecho h2{margin-bottom:34px}
