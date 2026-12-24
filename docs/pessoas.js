@@ -135,6 +135,7 @@ export function ordemEspalhada(total, colunas) {
 export function multidao(raiz, colunas = 20, total = 100) {
   const [celula, fileira] = [34, ALTURA + 8];
   const linhas = total / colunas;
+  raiz.setAttribute("preserveAspectRatio", "xMinYMid meet");
   raiz.setAttribute("viewBox", `0 0 ${colunas * celula} ${linhas * fileira}`);
   const pessoas = [];
   for (let l = 0; l < linhas; l++) {

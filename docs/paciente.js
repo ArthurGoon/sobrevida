@@ -183,6 +183,7 @@ export function iniciarPaciente(d) {
     const palco = $("palco");
     palco.dataset.leitura = estado.leitura;
     palco.classList.toggle("comparando", Boolean(comparar));
+    if (!comparar) $("efeitos").querySelectorAll("[aria-pressed=true]").forEach((b) => b.setAttribute("aria-pressed", false));
     const risco = dia === 28 ? vistas[estado.leitura] : dia ? curva()[dia - 1] : 0;
     const atual = pessoasDe(risco);
     const [menos, mais] = comparar ? [Math.min(comparar.sem, comparar.com), Math.max(comparar.sem, comparar.com)] : [atual, atual];
