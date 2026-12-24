@@ -228,7 +228,8 @@ export class Cena {
 
   // Um quadro. Parada, a cena não gasta nada.
   quadro(t) {
-    const dt = t - this.ultimo > 200 ? 16 : Math.min(60, t - this.ultimo);
+    // ao acordar de uma pausa conta um quadro; em aparelho lento conta o tempo que passou de verdade
+    const dt = this.seguido ? Math.min(400, t - this.ultimo) : 16;
     this.ultimo = t;
     let mexe = false;
     if (this.passagem < 1) { this.passagem = Math.min(1, this.passagem + dt / this.duracaoLuz); mexe = true; }
@@ -249,7 +250,8 @@ export class Cena {
     this.faltou = false;
     this.desenhar();
     this.aoQuadro();
-    if (this.visivel && !document.hidden && (mexe || this.faltou)) this.pedir();
+    this.seguido = this.visivel && !document.hidden && (mexe || this.faltou);
+    if (this.seguido) this.pedir();
   }
 
   mover(p, dt) {

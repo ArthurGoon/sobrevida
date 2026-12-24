@@ -80,7 +80,7 @@ summary::after{content:"";width:9px;height:9px;border:solid;border-width:0 2px 2
 details[open] summary::after{transform:translateY(2px) rotate(225deg)}
 #form{position:absolute;left:0;bottom:54px;width:min(616px,calc(100vw - 32px));max-height:calc(100svh - 150px);overflow:auto;overscroll-behavior:contain;padding:0 24px 22px;background:var(--folha);border:1px solid var(--borda);box-shadow:0 30px 60px -24px #3a0e20;display:grid;gap:16px;font-size:16px;z-index:3}
 .perfil{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:18px;margin:0 -24px;padding:16px 24px;background:var(--folha);border-bottom:1px solid var(--borda);font:400 18px/1.3 Pagella,serif}
-.perfil output{font-size:64px;font-weight:700;line-height:.9;color:var(--vinho);min-width:1.05em}
+.perfil output{font-size:64px;font-weight:700;line-height:.9;color:var(--vinho);min-width:1.05em;flex:none}
 .marcas,.opcoes{display:flex;flex-wrap:wrap;gap:6px}
 .opcoes legend{float:left;width:100%}
 .marcas label,.opcoes label{position:relative;display:block}
@@ -143,6 +143,27 @@ footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0
 
 @media (min-width:760px){.quadro>.conta{max-width:46vw}.conta p{max-width:none;white-space:nowrap}}
 @media (min-width:760px) and (max-width:1350px){[data-cena="0"] .conta{gap:16px}[data-cena="0"] .conta p{font-size:17px}}
+@media (min-width:760px) and (max-width:1180px){.conta p{white-space:normal;max-width:17vw}.real{max-width:33vw}.frase{max-width:29vw!important}.quadro>.alguem{width:240px;margin-left:-120px}}
+/* Janela baixa: o controle e "Mais opções" cabem sem rolar */
+@media (min-width:760px) and (max-height:719px){
+  .topo{padding-top:12px}[data-cena="0"] .quadro{padding-top:66px}
+  [data-cena="0"] .conta{margin-top:12px}[data-cena="0"] .conta>*{margin-bottom:8px}
+  .comando{margin-top:12px}.comando>label{font-size:20px;margin-bottom:6px}.trilho{height:92px}.real{margin-top:8px;font-size:16px}summary{margin-top:0}
+}
+/* Celular deitado: tudo menor, para cada cena caber inteira */
+@media (min-width:760px) and (max-height:499px){
+  body{font-size:15px}.topo{padding-top:4px;font-size:14px}.topo p a{font-size:18px}
+  .quadro,[data-cena="0"] .quadro{min-height:0;padding:42px var(--margem) 8px}h1,h2{font-size:23px}
+  .frase{font-size:15px;margin-top:6px}.fim .frase{max-width:36vw!important}.miudo{font-size:14px}
+  .grande,.par .grande,.placar .grande{font-size:56px}.conta,[data-cena="0"] .conta,.par{margin-top:10px;gap:12px}.conta>.vulto,.conta>p{margin-bottom:0}.conta p,[data-cena="0"] .conta p{font-size:14px;max-width:none;white-space:nowrap}.vulto{width:17px;height:37px}
+  .comando{margin-top:8px;width:min(37vw,400px)}.comando>label{font-size:15px;margin-bottom:2px}.trilho{height:76px}.puxador span{font-size:16px}.real{margin-top:4px;font-size:14px;line-height:1.2;max-width:none}.so-larga{display:none}summary{min-height:36px}
+  #form{bottom:40px}.perfil{padding:8px 24px;font-size:15px}.perfil output{font-size:40px}
+  .itens{top:44px;gap:4px;width:172px}.item{font-size:15px;min-height:44px;gap:6px}.item b{font-size:24px}
+  .quadro>.alguem{width:200px;margin-left:-100px}.alguem .ficha{top:calc(100% + 6px);line-height:1.2}.quem{font-size:16px}.votos{gap:4px;bottom:calc(100% + 4px)}.votos span{padding:2px 9px}
+  .placar{gap:8px;max-width:250px}.placar p{font-size:14px;line-height:1.25;gap:10px}.botao{min-height:40px;padding:6px 14px}
+  .par{gap:30px}.par span{font-size:14px}.legenda{margin-top:4px;font-size:15px}.legenda .vulto{width:13px;height:29px}.legenda span{line-height:29px}#atualizar{margin-top:4px}.botao.cheio{min-height:44px;padding:8px 22px;font-size:17px}
+  .quadro>.ganho{bottom:2%;font-size:15px}.ganho p{margin-bottom:6px}.ganho span{font-size:14px}.ganho .grande,#ganho-recente .grande{font-size:58px}
+}
 @media (max-width:759px){
   :root{--margem:20px}
   body{font-size:17px}
@@ -156,6 +177,7 @@ footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0
   summary{margin-top:2px}#form{left:-4px;padding:0 16px 18px}.perfil{margin:0 -16px;padding:12px 16px;font-size:16px}
   .itens{position:static;width:100%;margin-top:auto;grid-template-columns:1fr 1fr;gap:6px 22px}
   .item{font-size:16px;min-height:50px;gap:8px;border-bottom:1.5px solid var(--tinta)}.item b{font-size:24px}
+  .so-larga{display:none}.grande.longo{font-size:60px}.perfil output{font-size:48px}
   .miudo{margin-top:10px;font-size:15px}.real{margin-top:8px;font-size:16px;line-height:1.25}
   .quadro>.alguem{width:42vw;margin-left:-21vw}.quem{font-size:17px}.tem{font-size:15px}.votos span{font-size:15px;padding:3px 9px}
   .placar{width:100%;gap:10px}.placar .grande{font-size:72px}.placar p{font-size:17px}
@@ -168,7 +190,7 @@ footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0
 @media (max-width:759px) and (max-height:719px){
   .topo{padding:6px var(--margem);font-size:14px}.quadro{padding:50px var(--margem) 12px;min-height:500px}
   h1,h2{font-size:clamp(24px,7.2vw,28px)}
-  .grande{font-size:64px}.conta{margin-top:14px}.conta p{font-size:16px;line-height:1.2}
+  .grande{font-size:64px}.grande.longo{font-size:48px}.conta{margin-top:14px}.conta p{font-size:16px;line-height:1.2}
   .trilho{height:86px}.comando>label{font-size:18px;margin-bottom:4px}
   [data-cena="1"] .frase{display:none}.frase{font-size:16px;margin-top:8px}
   .item{min-height:44px}.miudo{margin-top:6px}.real{margin-top:5px;font-size:15px;line-height:1.2}

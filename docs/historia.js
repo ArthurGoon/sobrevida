@@ -28,6 +28,7 @@ export function iniciar(d) {
   const contas = criarContas(d);
   const inicial = contas.classico(base);
   const estreita = () => innerWidth < 760;
+  const deitada = () => !estreita() && innerHeight < 500; // celular deitado
 
   // O saguão e as 100 pessoas
   const montagem = estreita()
@@ -47,7 +48,7 @@ export function iniciar(d) {
     if (!estreita()) {
       const alto = { cx: 0.7, hor: 0.085, f: 0.68, H: 9 };
       const baixo = { cx: 0.62, hor: 0.34, f: 1, H: 1.75 };
-      return { alto, baixo, dupla: baixo, virada: alto, porta: { cx: 0.5, hor: 0.27, f: 1, H: 2.9 } };
+      return { alto, baixo, dupla: deitada() ? { cx: 0.62, hor: 0.29, f: 0.86, H: 1.75 } : baixo, virada: alto, porta: { cx: 0.5, hor: 0.27, f: 1, H: 2.9 } };
     }
     const h = innerHeight;
     const baixinha = h < 720;
@@ -65,6 +66,9 @@ export function iniciar(d) {
     const { f } = lentes().alto;
     const abre = (0.88 * innerWidth * montagem.z0) / (f * $("palco").clientHeight * montagem.largura);
     gente.forEach((p) => { p.x = p.casaX *= abre; });
+  } else { // em tela mais quadrada a multidão se junta, para não passar por trás do texto
+    const junta = Math.min(1, innerWidth / $("palco").clientHeight / 1.6);
+    gente.forEach((p) => { p.x = p.casaX *= junta; });
   }
 
   const contar = (n) => ordem.forEach((p, i) => { p.alvoK = i < n ? 1 : 0; });
@@ -92,16 +96,20 @@ export function iniciar(d) {
     return n ? `${mortes(Math.abs(n))} a ${n > 0 ? "mais" : "menos"}` : "a conta não muda";
   };
   // O que houve com todos os internados daquela idade, para comparar com a previsão
-  function vistoAos(idade) {
+  function vistoAos(r) {
+    const idade = r.age;
     const i = d.idades.findLastIndex((g) => g.de <= idade);
     const [grupo, seguinte] = [d.idades[i], d.idades[i + 1]];
     const quem = seguinte ? `${grupo.de} a ${seguinte.de - 1} anos` : `${grupo.de} anos ou mais`;
-    return ["Aconteceu em 2023 e 2024: ", novo("b", {}, `${mortes(numero(grupo.mortes * 100))} em cada 100`), ` internados de ${quem}.`];
+    const outra = JSON.stringify({ ...r, age: base.age }) !== JSON.stringify(base);
+    return ["Em 2023 e 2024, morreram ", novo("b", {}, `${numero(grupo.mortes * 100)} em cada 100`), ` de todos os internados de ${quem}.`,
+      ...(outra ? [novo("span", { className: "so-larga" }, " A previsão vale só para quem você montou.")] : [])];
   }
   function refazer(porOpcao = false) {
     const r = form.ler();
     const risco = contas.classico(r);
     $("n-idade").textContent = $("n-form").textContent = contagem(risco);
+    $("n-idade").classList.toggle("longo", contagem(risco).length > 2);
     $("v-age").textContent = `${r.age} anos`;
     $("age").setAttribute("aria-valuetext", `${r.age} anos: ${contagem(risco)} mortes em cada 100`);
     if (porOpcao) $("mudou").textContent = diferenca(antes.risco, risco);
@@ -109,7 +117,7 @@ export function iniciar(d) {
       const anos = r.age - antes.idade;
       $("mudou").textContent = anos ? `${numero(Math.abs(anos))} ${Math.abs(anos) === 1 ? "ano" : "anos"} a ${anos > 0 ? "mais" : "menos"}: ${diferenca(antes.risco, risco)}` : `aos ${r.age} anos`;
     }
-    $("real").replaceChildren(...vistoAos(r.age));
+    $("real").replaceChildren(...vistoAos(r));
     if (r.sex !== antes.r.sex) vestir(r.sex);
     if (porOpcao) antes = { idade: r.age, risco, r };
     escreverPerfil(r);
@@ -125,7 +133,7 @@ export function iniciar(d) {
     if (!w) return;
     const x = (idade) => 22 + ((idade - 18) / 82) * (w - 44);
     const teto = Math.max(45, contas.classico({ ...r, age: 100 }));
-    const y = (risco) => h - 30 - (risco / teto) * (h - 78);
+    const y = (risco) => h - 30 - (risco / teto) * (h - (h < 100 ? 56 : 78));
     const chave = `${w}${h}${JSON.stringify({ ...r, age: 0 })}`;
     if (chave !== chaveTraco) {
       chaveTraco = chave;
@@ -250,7 +258,7 @@ export function iniciar(d) {
   const nada = Object.fromEntries(CAMPOS.map((c) => [c, 2]));
   const paciente = ({ tem, ...resto }) => ({ ...base, ...nada, ...BASE_DUPLA, ...resto, ...Object.fromEntries(tem.map((c) => [c, 1])) });
   const lados = [$("lado-0"), $("lado-1")];
-  const lugares = () => (estreita() ? [-1, 1].map((l) => [(l * 0.245 * innerWidth * 5.1) / (0.92 * $("palco").clientHeight), 5.1]) : [[-0.42, 3.5], [1.18, 3.5]]);
+  const lugares = () => (estreita() ? [-1, 1].map((l) => [(l * 0.245 * innerWidth * 5.1) / (0.92 * $("palco").clientHeight), 5.1]) : deitada() ? [[-1.2, 3.5], [1.4, 3.5]] : [[-0.42, 3.5], [1.18, 3.5]]);
   let vez = 0;
   let apontou = false;
   function montarDupla() {
