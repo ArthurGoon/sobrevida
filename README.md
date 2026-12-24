@@ -17,7 +17,7 @@ Um bom modelo de risco ajuda um hospital a saber a quem dar atenção primeiro. 
 - **Nenhuma rede ganha com clareza.** Em 100 pares de pacientes, a DeepHit, a melhor rede, acerta quem corre mais risco em 66,1. O Fine-Gray, o melhor modelo clássico, acerta 66,0. No sorteio seriam 50.
 - **A vantagem da rede está nos primeiros dias.** Para separar quem morre na primeira semana, a DeepHit acerta 67,3 pares em 100, contra 65,9 do Fine-Gray. Ela foi melhor nos dez treinos comparados.
 - **Dados recentes ajudam mais que trocar de modelo.** O mesmo Fine-Gray, treinado com internações de 2023 e 2024 em vez de 2020 e 2021, acerta 68,6 pares em 100.
-- **O risco previsto envelhece.** A mortalidade caiu de cerca de 32% para 25%, e o modelo continuou esperando a de antes. O erro médio do Fine-Gray no risco em 28 dias era de 1,9 ponto percentual no período do treino e passou a 6,0 pontos em 2023 e 2024. Em outras dez amostras de treino, ficou entre 3,3 e 5,4.
+- **O risco previsto envelhece.** A mortalidade caiu de cerca de 32% para 25%, e o modelo continuou prevendo a de antes. O erro médio do Fine-Gray no risco em 28 dias era de 1,9 ponto percentual no período do treino e passou a 6,0 pontos em 2023 e 2024. Em outras dez amostras de treino, ficou entre 3,3 e 5,4.
 
 ![Diferença de cada modelo para o Fine-Gray em ordenar pacientes e em acertar a probabilidade](results/figures/main_figure.png)
 

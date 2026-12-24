@@ -1,5 +1,5 @@
 // Capítulos 4 e 5: a previsão que envelhece e o ganho de cada troca.
-import { $, aoEntrar, aoMudarLargura, levar, numero, sinal, svg, tela } from "./comum.js";
+import { $, aoEntrar, aoMudarLargura, levar, numero, parado, sinal, svg, tela } from "./comum.js";
 
 const TOPO = 64;
 const TITULOS = [
@@ -96,8 +96,8 @@ export function iniciarTempo(d) {
   let mexeu = false;
   botoes.forEach((b) => b.addEventListener("click", () => { mexeu = true; mudar(Number(b.dataset.periodo)); }));
   desenhar();
-  mudar(0);
-  aoEntrar($("calibracao"), () => setTimeout(() => { if (!mexeu) mudar(1); }, 1100), 0.5);
+  mudar(parado.matches ? 1 : 0);
+  if (!parado.matches) aoEntrar($("calibracao"), () => setTimeout(() => { if (!mexeu) mudar(1); }, 1100), 0.5);
 
   function desenharGanhos() {
     const s = $("ganhos");

@@ -166,19 +166,22 @@ export function iniciarPaciente(d) {
     });
     for (const nome of LEITURAS) $(`b-${nome}`).setAttribute("aria-pressed", nome === estado.leitura && !comparar);
 
-    const legenda = $("legenda");
+    const item = (classe, numero, texto) => {
+      const frase = novo("span", { textContent: ` ${texto}` });
+      frase.prepend(novo("b", { textContent: numero }));
+      return [novo("i", { className: classe }), frase];
+    };
     if (comparar) {
-      const dif = mais - menos;
       const sobe = comparar.com > comparar.sem;
-      legenda.replaceChildren(
-        novo("i", { className: "partiu" }), novo("b", { textContent: menos }), ` mortes ${sobe ? "sem" : "com"} ${comparar.frase}`,
-        novo("i", { className: `${estadoNovo} outra` }), novo("b", { textContent: `${dif} a ${sobe ? "mais" : "menos"}` }), " com a resposta. A conta diz quantas, não quais.",
+      $("legenda").replaceChildren(
+        ...item("partiu", menos, `mortes ${sobe ? "sem" : "com"} ${comparar.frase}`),
+        ...item(`${estadoNovo} outra`, `${mais - menos} a ${sobe ? "mais" : "menos"}`, "com a resposta. A conta diz quantas, não quais."),
       );
     } else {
       const verbo = estado.leitura === "real" ? "morreram" : "mortes previstas";
-      legenda.replaceChildren(
-        novo("i", { className: "partiu" }), novo("b", { textContent: atual }), ` ${verbo} até o dia ${dia}`,
-        novo("i", { className: "segue outra" }), novo("b", { textContent: 100 - atual }), innerWidth < 760 ? " os demais" : " tiveram alta ou seguem internados",
+      $("legenda").replaceChildren(
+        ...item("partiu", atual, `${verbo} até o dia ${dia}`),
+        ...item("segue outra", 100 - atual, innerWidth < 760 ? "os demais" : "tiveram alta ou seguem internados"),
       );
     }
     marcarDia();
