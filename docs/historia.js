@@ -27,7 +27,7 @@ export function iniciar(d) {
   const base = d.exemplos[0].respostas;
   const contas = criarContas(d);
   const inicial = contas.classico(base);
-  const estreita = () => innerWidth < 760;
+  const estreita = () => innerWidth < 560 || (innerWidth < 760 && innerHeight >= 500);
   const deitada = () => !estreita() && innerHeight < 500; // celular deitado
 
   // O saguão e as 100 pessoas

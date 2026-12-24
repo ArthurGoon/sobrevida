@@ -141,17 +141,17 @@ details[open] summary::after{transform:translateY(2px) rotate(225deg)}
 footer{position:relative;background:#3a0e20;color:#fdebec;padding:44px var(--margem);display:flex;flex-wrap:wrap;gap:20px 60px;justify-content:space-between}
 footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0;margin-right:26px}
 
-@media (min-width:760px){.quadro>.conta{max-width:46vw}.conta p{max-width:none;white-space:nowrap}}
-@media (min-width:760px) and (max-width:1350px){[data-cena="0"] .conta{gap:16px}[data-cena="0"] .conta p{font-size:17px}}
-@media (min-width:760px) and (max-width:1180px){.conta p{white-space:normal;max-width:17vw}.real{max-width:33vw}.frase{max-width:29vw!important}.quadro>.alguem{width:240px;margin-left:-120px}}
+@media (min-width:760px), (min-width:560px) and (max-height:499px){.quadro>.conta{max-width:46vw}.conta p{max-width:none;white-space:nowrap}}
+@media (min-width:760px) and (max-width:1350px), (min-width:560px) and (max-height:499px){[data-cena="0"] .conta{gap:16px}[data-cena="0"] .conta p{font-size:17px}}
+@media (min-width:760px) and (max-width:1180px), (min-width:560px) and (max-height:499px){.conta p{white-space:normal;max-width:17vw}.real{max-width:33vw}.frase{max-width:29vw!important}.quadro>.alguem{width:240px;margin-left:-120px}}
 /* Janela baixa: o controle e "Mais opções" cabem sem rolar */
-@media (min-width:760px) and (max-height:719px){
+@media (min-width:760px) and (max-height:719px), (min-width:560px) and (max-height:499px){
   .topo{padding-top:12px}[data-cena="0"] .quadro{padding-top:66px}
   [data-cena="0"] .conta{margin-top:12px}[data-cena="0"] .conta>*{margin-bottom:8px}
   .comando{margin-top:12px}.comando>label{font-size:20px;margin-bottom:6px}.trilho{height:92px}.real{margin-top:8px;font-size:16px}summary{margin-top:0}
 }
 /* Celular deitado: tudo menor, para cada cena caber inteira */
-@media (min-width:760px) and (max-height:499px){
+@media (min-width:560px) and (max-height:499px){
   body{font-size:15px}.topo{padding-top:4px;font-size:14px}.topo p a{font-size:18px}
   .quadro,[data-cena="0"] .quadro{min-height:0;padding:42px var(--margem) 8px}h1,h2{font-size:23px}
   .frase{font-size:15px;margin-top:6px}.fim .frase{max-width:36vw!important}.miudo{font-size:14px}
@@ -164,7 +164,10 @@ footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0
   .par{gap:30px}.par span{font-size:14px}.legenda{margin-top:4px;font-size:15px}.legenda .vulto{width:13px;height:29px}.legenda span{line-height:29px}#atualizar{margin-top:4px}.botao.cheio{min-height:44px;padding:8px 22px;font-size:17px}
   .quadro>.ganho{bottom:2%;font-size:15px}.ganho p{margin-bottom:6px}.ganho span{font-size:14px}.ganho .grande,#ganho-recente .grande{font-size:58px}
 }
-@media (max-width:759px){
+@media (min-width:560px) and (max-width:759px) and (max-height:499px){
+  h2{font-size:21px}.placar{max-width:186px}.placar .grande{font-size:46px}.placar p{font-size:13px}.itens{width:146px}.item{font-size:14px}.item b{font-size:20px}[data-cena="1"] .conta p{font-size:13px}
+}
+@media (max-width:559px), (max-width:759px) and (min-height:500px){
   :root{--margem:20px}
   body{font-size:17px}
   .topo{padding:12px var(--margem);gap:12px;font-size:15px;white-space:nowrap}.topo p span{display:none}.topo p a{font-size:21px}
@@ -187,7 +190,7 @@ footer p:first-child{max-width:62ch}footer a{display:inline-block;padding:10px 0
   .quadro>.ganho{bottom:3%;display:block;font-size:16px}#ganho-recente{left:50%}.ganho p{margin:0}.ganho span{max-width:7.5em}
   .ganho .grande{font-size:58px}#ganho-recente .grande{font-size:58px}.ganho span{font-size:15px}
 }
-@media (max-width:759px) and (max-height:719px){
+@media (max-width:559px) and (max-height:719px), (max-width:759px) and (min-height:500px) and (max-height:719px){
   .topo{padding:6px var(--margem);font-size:14px}.quadro{padding:50px var(--margem) 12px;min-height:500px}
   h1,h2{font-size:clamp(24px,7.2vw,28px)}
   .grande{font-size:64px}.grande.longo{font-size:48px}.conta{margin-top:14px}.conta p{font-size:16px;line-height:1.2}
