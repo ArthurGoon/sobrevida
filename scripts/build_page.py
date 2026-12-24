@@ -18,7 +18,7 @@ import pandas as pd
 
 from sobrevida import config
 from sobrevida.data.features import SOURCE_COLUMNS, FeaturePipeline
-from sobrevida.metrics import aalen_johansen, calibration_deciles
+from sobrevida.metrics import aalen_johansen
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "dados.json"
@@ -33,16 +33,16 @@ BASE = {
     "gestant": 6, "VACINA": 2,
 }  # fmt: skip
 EXAMPLES = (
-    ("Mulher de 72 com diabetes",
-     {"age": 72, "days_sym": 4, "n_doses": 2, "VACINA": 1},
-     ("TOSSE", "DISPNEIA", "SATURACAO", "DIABETES")),
+    ("Mulher de 72 com doença do coração",
+     {"age": 72, "days_sym": 3, "n_doses": 1, "VACINA": 1},
+     ("FEBRE", "TOSSE", "DISPNEIA", "SATURACAO", "CARDIOPATI")),
     ("Homem de 45 com obesidade",
      {"age": 45, "sex": 1, "days_sym": 7, "n_doses": 2},
      ("FEBRE", "TOSSE", "DISPNEIA", "OBESIDADE")),
     ("Jovem de 18 sem doença",
      {"age": 18, "days_sym": 3, "n_doses": 2},
      ("FEBRE", "TOSSE")),
-    ("Homem de 95 com tudo",
+    ("Homem de 95 com várias doenças",
      {"age": 95, "sex": 1, "days_sym": 2},
      ("FEBRE", "TOSSE", "GARGANTA", "DISPNEIA", "DESC_RESP", "SATURACAO", "DIARREIA", "VOMITO",
       "DOR_ABD", "FADIGA", "PERD_OLFT", "PERD_PALA", "CARDIOPATI", "HEMATOLOGI", "SIND_DOWN",
@@ -172,6 +172,26 @@ def gains() -> list[dict]:
     ]
 
 
+def periods() -> list[dict]:
+    """Expected and observed deaths by tenth of the patients, for the three fits of the check."""
+    deciles = pd.read_csv(config.TABLES / "check_period_deciles.csv")
+    errors = pd.read_csv(config.TABLES / "check_period.csv").set_index("fit")["ici"]
+    return [
+        {
+            "erro": round(float(errors[fit]), 4),
+            "grupos": rounded(deciles.loc[deciles["fit"] == fit, ["mean_pred", "obs"]], 4),
+        }
+        for fit in errors.index
+    ]
+
+
+def error_range() -> list[float]:
+    """Smallest and largest Fine-Gray error over the ten other training samples."""
+    runs = pd.read_csv(config.TABLES / "check_samples.csv")
+    error = runs.loc[runs["model"] == "finegray", "ici"]
+    return rounded([error.min(), error.max()], 4)
+
+
 def build() -> dict:
     from sobrevida.data.splits import load_split
     from sobrevida.evaluate import get_predictions, load_trained
@@ -180,13 +200,7 @@ def build() -> dict:
     fg, dh = load_trained("finegray"), load_trained("deephit")
     j = int(np.flatnonzero(GRID == config.CALIB_TIME)[0])
     _, t, e, _ = load_split("test")
-    _, tv, ev, _ = load_split("val")
     test28 = get_predictions("test", "finegray")[:, j].astype(float)
-    val28 = get_predictions("val", "finegray")[:, j].astype(float)
-    deciles = {}
-    for name, args in (("treino", (tv, ev, val28)), ("teste", (t, e, test28))):
-        d = calibration_deciles(*args, config.CALIB_TIME)
-        deciles[name] = [rounded(r, 4) for r in d[["mean_pred", "obs"]].to_numpy()]
 
     cases = [(n, patient(a, p)) for n, a, p in EXAMPLES]
     cases += [("", patient(a, p)) for a, p in CORNERS]
@@ -199,7 +213,8 @@ def build() -> dict:
         "deephit": deephit_params(dh),
         "observado": observed_bands(test28, t, e),
         "n_teste": len(t),
-        "calibracao": deciles,
+        "periodos": periods(),
+        "erro_amostras": error_range(),
         "comparacao": comparison(),
         "ganhos": gains(),
         "exemplos": [

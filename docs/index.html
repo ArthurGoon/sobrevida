@@ -3,147 +3,186 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sobrevida: risco de óbito em internações respiratórias graves</title>
-<meta name="description" content="Monte um paciente fictício e veja o risco de óbito previsto por um modelo clássico e por uma rede neural, treinados com internações respiratórias graves no Brasil.">
-<link rel="icon" href="data:,">
-<style>
-:root{--fundo:#fff;--painel:#f4f5f2;--linha:#dfe1db;--tinta:#1f2421;--leve:#5d645f;--classico:#d9622b;--rede:#0f8f84;--contexto:#8f958c}
-*{box-sizing:border-box}
-body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:1160px;margin:0 auto;padding:40px 24px 64px}
-h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0 0 12px;letter-spacing:-.02em;text-wrap:balance}
-h2{font-size:20px;margin:0 0 4px;line-height:1.3}
-h3{font-size:16px;margin:0;line-height:1.4}
-p{margin:0}.intro{max-width:70ch;font-size:19px;text-wrap:pretty}.nota{color:var(--leve);font-size:15px}
-a{color:#0a6b63}
-select,button{font:inherit;color:var(--tinta);background:#fff;border:1px solid #8f958c;border-radius:7px;padding:8px 10px;min-height:44px}
-button{cursor:pointer}button:hover,select:hover{border-color:var(--tinta)}
-:focus-visible{outline:3px solid var(--rede);outline-offset:2px}
-.aviso{margin-top:20px;padding:12px 16px;border:1px solid var(--classico);border-radius:10px;max-width:86ch}
-.exemplos{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 14px;align-items:center}
-.exemplos span{color:var(--leve);font-size:15px;margin-right:4px}
-.exemplos button[aria-pressed=true],.abas button[aria-pressed=true]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
-.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:32px 44px;background:var(--painel);border-radius:12px;padding:28px}
-.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
-.campos label{display:grid;gap:4px;font-size:15px;color:var(--leve);align-content:start}.campos select{width:100%}
-.campos .larga{grid-column:1/-1}
-.campos b{color:var(--tinta);font-size:17px}
-input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--rede)}
-fieldset{border:0;padding:0;margin:20px 0 0;min-width:0}legend{padding:0;font-weight:600;margin-bottom:8px}
-.marcas{display:flex;flex-wrap:wrap;gap:8px}
-.marcas label{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #b9bdb5;border-radius:20px;padding:6px 13px 6px 10px;font-size:15px;min-height:38px;cursor:pointer}
-.marcas label:hover{border-color:var(--tinta)}.marcas label:has(:checked){border-color:var(--rede);background:#e4f2f0}
-.marcas input{accent-color:var(--rede);width:16px;height:16px;margin:0}
-.numeros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:12px 0 18px}
-.numeros b{display:block;font-size:32px;line-height:1.2;letter-spacing:-.02em}
-.numeros span{display:block;color:var(--leve);font-size:15px;line-height:1.35}
-.numeros i{display:block;height:4px;width:34px;border-radius:2px;margin-bottom:8px}
-#n-fg,#n-dh,#n-obs{white-space:nowrap}
-.numeros b.texto{font-size:22px;line-height:1.75}
-svg{display:block;width:100%;margin-top:12px;overflow:visible}
-svg text{font-size:14px;fill:var(--tinta)}svg .eixo{fill:var(--leve)}
-.legenda{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;margin-top:8px}.legenda i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
-.alerta{margin-top:12px;padding:10px 14px;background:#fff;border-left:4px solid var(--classico);font-size:15px}
-.fixo{display:none}
-.grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px 48px;margin-top:56px}section{min-width:0}
-.abas{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
-.rolagem{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--linha)}
-th{font-weight:500;color:var(--leve)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}th:last-child,td:last-child{padding-right:0}
-.dica{position:fixed;pointer-events:none;background:#fff;border:1px solid #a9ada5;border-radius:8px;padding:9px 12px;font-size:14px;line-height:1.4;box-shadow:0 6px 20px #0002;max-width:280px;opacity:0;z-index:5}
-.dica b{display:block;font-size:15px}
-.fim{margin-top:56px;display:grid;gap:12px;max-width:76ch}.fim h2{margin-top:10px}.fim ul{margin:0;padding-left:20px;display:grid;gap:6px}
-@media(max-width:820px){main{padding:28px 16px 48px}.intro{font-size:18px}.demo,.grade{grid-template-columns:minmax(0,1fr)}.demo{padding:20px 16px;margin:0 -8px}.numeros{gap:12px}.numeros b{font-size:26px}.numeros b.texto{font-size:18px;line-height:1.75}.numeros span{font-size:14px}.exemplos button{flex:1 1 40%}.exemplos span{flex:1 0 100%}
-.fixo{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;bottom:0;margin:20px -16px -20px;padding:10px 16px;background:var(--tinta);color:#fff;border-radius:0 0 12px 12px;z-index:2}.fixo a{color:#fff}}
-</style>
+<title>Sobrevida: o risco em uma internação respiratória grave</title>
+<meta name="description" content="De cada 100 pacientes como este, quantos o modelo espera que morram? Mude o paciente e compare a estatística clássica com uma rede neural, testadas em 194.612 internações no Brasil.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Sobrevida: o risco contado em pessoas">
+<meta property="og:description" content="Uma rede neural prevê melhor que a estatística clássica quem corre risco em uma internação respiratória grave? Mude o paciente e veja 100 pessoas responderem.">
+<meta property="og:url" content="https://arthurgoon.github.io/sobrevida/">
+<meta property="og:image" content="https://arthurgoon.github.io/sobrevida/capa.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fdf1f0">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="fontes/texgyrepagella-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/Lato-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="dados.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="painel.js"></script>
 </head>
 <body>
+<header class="topo folha">
+  <a class="marca-projeto" href="#titulo">Sobrevida</a>
+  <p>Estudo estatístico com dados públicos. Não é ferramenta médica.</p>
+  <a href="https://github.com/ArthurGoon/sobrevida">Código no GitHub</a>
+</header>
+
 <main>
-<h1>Quem corre mais risco de morrer em uma internação respiratória grave?</h1>
-<p class="intro">Seis modelos aprenderam com 100 mil internações de 2020 e 2021 no Brasil e foram testados em 194.612 internações de 2023 e 2024. Monte um paciente fictício e compare o melhor modelo clássico com a melhor das três redes neurais.</p>
-<p class="aviso"><strong>Estudo estatístico, não ferramenta médica.</strong> Nenhum paciente real aparece aqui, e o resultado não serve para decidir sobre a saúde de ninguém. O que você marca fica só no seu navegador.</p>
-<noscript><p class="aviso">Esta página precisa de JavaScript. Os resultados também estão no <a href="https://github.com/ArthurGoon/sobrevida">repositório do projeto</a>.</p></noscript>
-<p class="aviso" id="falha" hidden>Não foi possível carregar os dados. Recarregue a página ou veja os resultados no <a href="https://github.com/ArthurGoon/sobrevida">repositório do projeto</a>.</p>
+<noscript><p class="aviso folha">Esta página precisa de JavaScript. Os resultados também estão no <a href="https://github.com/ArthurGoon/sobrevida">repositório do projeto</a>.</p></noscript>
+<p class="aviso folha" id="falha" hidden>Não foi possível carregar os dados. Recarregue a página ou veja os resultados no <a href="https://github.com/ArthurGoon/sobrevida">repositório do projeto</a>.</p>
 
-<div id="painel" hidden>
-<div class="exemplos" id="exemplos" role="group" aria-label="Pacientes prontos"><span>Comece por um exemplo:</span></div>
-<div class="demo">
-  <form id="form">
-    <h2>O paciente na internação</h2>
-    <p class="nota" style="margin-bottom:14px">Mude as respostas e o risco é refeito na hora.</p>
-    <div class="campos">
-      <label class="larga" for="age"><span>Idade: <b id="v-age"></b></span><input type="range" id="age" min="18" max="100"></label>
-      <label>Sexo<select id="sex"><option value="2">Feminino</option><option value="1">Masculino</option></select></label>
-      <label>Região do hospital<select id="region"><option value="N">Norte</option><option value="NE">Nordeste</option><option value="CO">Centro-Oeste</option><option value="SE">Sudeste</option><option value="S">Sul</option></select></label>
-      <label class="larga" for="days_sym"><span>Dias com sintomas antes de internar: <b id="v-days_sym"></b></span><input type="range" id="days_sym" min="0" max="30"></label>
-      <label>Doses contra covid<select id="n_doses"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
-      <label>Vacina da gripe<select id="VACINA"><option value="1">Sim</option><option value="2">Não</option><option value="9">Não sabe</option></select></label>
-    </div>
-    <fieldset><legend>Sintomas</legend><div class="marcas" id="sintomas"></div></fieldset>
-    <fieldset><legend>Doenças e condições</legend><div class="marcas" id="doencas"></div></fieldset>
-  </form>
-  <div id="resultado">
-    <h2>Risco de óbito no hospital em até 28 dias</h2>
-    <div class="numeros" aria-live="polite">
-      <div><i style="background:var(--classico)"></i><b id="n-fg"></b><span>Fine-Gray, modelo clássico</span></div>
-      <div><i style="background:var(--rede)"></i><b id="n-dh"></b><span>DeepHit, rede neural</span></div>
-      <div><i style="background:var(--tinta)"></i><b id="n-obs"></b><span>morreram entre internados parecidos</span></div>
-    </div>
-    <p class="nota" id="parecidos"></p>
-    <svg id="curvas" role="img" aria-label="Risco acumulado de óbito por dia de internação"></svg>
-    <div class="alerta" id="alerta" hidden></div>
-    <h3 style="margin-top:26px">O que muda a previsão deste paciente</h3>
-    <p class="nota">Pontos percentuais que cada resposta soma ou tira do risco em 28 dias no Fine-Gray.</p>
-    <svg id="efeitos" role="img" aria-label="Quanto cada resposta muda o risco previsto"></svg>
-    <p class="nota" id="efeitos-nota" style="margin-top:8px"></p>
+<section class="paciente folha" aria-labelledby="titulo">
+  <div class="abertura">
+    <h1 id="titulo">De cada 100 pacientes como ela, o modelo espera <strong>24 mortes</strong> no hospital em até 28 dias.</h1>
+    <p>Uma rede neural prevê melhor que a estatística clássica quem corre risco em uma internação respiratória grave? <b>No geral, as duas empatam.</b> Usar dados recentes ajudou mais que trocar de modelo.</p>
   </div>
-  <div class="fixo"><span>Risco em 28 dias: <strong id="n-fixo"></strong></span><a href="#resultado">ver curva</a></div>
-</div>
 
-<div class="grade">
-  <section>
-    <h2>A rede neural vence o modelo clássico?</h2>
-    <p class="nota" id="comp-nota"></p>
-    <div class="abas" role="group" aria-label="Medida"><button type="button" data-medida="c" aria-pressed="true">Ordenar pacientes</button><button type="button" data-medida="semana" aria-pressed="false">Primeira semana</button><button type="button" data-medida="erro" aria-pressed="false">Acertar o risco</button></div>
-    <div class="legenda"><span><i style="background:var(--rede)"></i>Rede neural</span><span><i style="background:var(--classico)"></i>Modelo clássico</span></div>
-    <svg id="comparacao" role="img" aria-label="Diferença de cada modelo para o Fine-Gray"></svg>
-    <p id="comp-conclusao" style="margin-top:8px"></p>
-    <p class="nota">Ponto grande: média. Traço: margem de erro de 95%. Se ele cruza o zero, não dá para dizer que há diferença. Pontos pequenos: dez amostras de treino diferentes. O Random Forest teve um treino só.</p>
-    <div class="rolagem"><table><thead><tr><th>Modelo</th><th class="n">Pares na ordem certa</th><th class="n">Erro médio do risco</th></tr></thead><tbody id="tabela"></tbody></table></div>
-  </section>
-  <section>
-    <h2>O risco previsto continua valendo anos depois?</h2>
-    <p class="nota">Cada ponto é um décimo dos pacientes, do menor ao maior risco previsto pelo Fine-Gray. Na linha, previsão e realidade seriam iguais.</p>
-    <div class="legenda"><span><i style="background:var(--contexto)"></i>2020 e 2021</span><span><i style="background:var(--classico)"></i>2023 e 2024</span></div>
-    <svg id="calibracao" role="img" aria-label="Risco previsto e óbitos observados por décimo de pacientes"></svg>
-    <p style="margin-top:12px">No período em que o modelo aprendeu, a previsão acompanha a realidade. Em 2023 e 2024 a mortalidade caiu e o modelo passou a exagerar o risco. O tamanho do exagero muda com a amostra de treino. Aqui está o do modelo desta página.</p>
-    <h3 style="margin-top:28px">Dados recentes ajudam mais que trocar de modelo</h3>
-    <p class="nota">Pares a mais na ordem certa de risco, em 100, comparado ao Fine-Gray treinado em 2020 e 2021.</p>
-    <svg id="ganhos" role="img" aria-label="Ganho de trocar de modelo e de treinar com dados recentes"></svg>
-    <p class="nota" style="margin-top:8px">O traço é a margem de erro de 95%. O treino recente usa internações de 2023 e 2024 e é testado em municípios que ele não viu, nos mesmos anos.</p>
-  </section>
-</div>
-</div>
+  <div class="palco" id="palco" data-leitura="classico">
+    <div class="contagem">
+    <div class="leituras" role="group" aria-label="Qual contagem mostrar">
+      <button type="button" id="b-classico" aria-pressed="true"><b id="l-classico">24</b><span>previstas pelo modelo clássico</span></button>
+      <button type="button" id="b-rede" aria-pressed="false"><b id="l-rede">24</b><span>previstas pela rede neural</span></button>
+      <button type="button" id="b-real" aria-pressed="false"><b id="l-real">18</b><span>aconteceram, com risco parecido</span></button>
+    </div>
+    <svg id="multidao" role="img" aria-label="Cem pessoas desenhadas por um traço contínuo. As que o modelo conta entre as mortes ficam só no contorno."></svg>
+    <p class="legenda" id="legenda" aria-live="polite"></p>
+    </div>
+    <div class="dias">
+      <button type="button" id="passar" aria-label="Passar os 28 dias"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10L5 17Z"/></svg></button>
+      <div class="tira">
+        <svg id="tira" aria-hidden="true"></svg>
+        <input type="range" id="dia" min="0" max="28" value="28" aria-label="Dia da internação">
+      </div>
+    </div>
+  </div>
 
-<div class="fim">
-  <h2>Como ler</h2>
-  <p><strong>A curva</strong> mostra a chance de o paciente ter morrido no hospital até cada dia. Ela considera que a alta encerra o risco: quem saiu vivo não pode mais morrer naquela internação.</p>
-  <p><strong>Internados parecidos</strong> são os de 2023 e 2024 com risco previsto na mesma faixa pelo Fine-Gray. São pessoas com o mesmo nível de risco, não com as mesmas respostas.</p>
-  <p><strong>A rede mostrada</strong> é um dos treinos da DeepHit. Outro treino, com os mesmos dados, daria um risco um pouco diferente para cada paciente. O Fine-Gray daria o mesmo.</p>
-  <p><strong>Ordem certa</strong> vem do índice C. Entre dois pacientes, o modelo acerta quando dá o risco maior a quem morreu, ou a quem morreu primeiro. No sorteio, acertaria 50 em 100. A aba da primeira semana olha só para quem morreu em até 7 dias, comparado com os outros.</p>
-  <p><strong>Erro médio do risco</strong> é a distância entre o risco previsto e a parcela que morreu, em dez grupos de pacientes do menor ao maior risco.</p>
-  <p><strong>As respostas são associações, não causas.</strong> Tosse e asma, por exemplo, baixam o risco previsto. Isso não quer dizer que protejam: todos aqui já estavam graves o bastante para internar, e quem interna por uma crise de asma costuma ser diferente de quem interna por outro motivo.</p>
-  <h2>Limites</h2>
-  <ul>
-    <li>Os modelos aprenderam com dados de 2020 e 2021, no auge da covid. Quase ninguém tinha três doses e ninguém tinha quatro, então o efeito dessas doses é uma extrapolação.</li>
-    <li>Raça, zona e gestação também entram nos modelos. Aqui ficam fixas: branca, urbana e não gestante, com infecção adquirida fora do hospital.</li>
-    <li>Combinações raras, como muitas doenças juntas, têm poucos casos reais por trás. Por isso a página não mostra risco acima de 80%.</li>
-    <li>Entre 11% e 12% das internações de adultos em cada ano não têm desfecho conhecido e ficaram fora do estudo.</li>
-  </ul>
-  <p>Dados: <a href="https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026">SIVEP-Gripe</a>, base pública e anônima do Ministério da Saúde. <a href="https://github.com/ArthurGoon/sobrevida">Código, método e resultados completos</a>.</p>
-</div>
+  <form id="form" autocomplete="off">
+    <h2 id="form-titulo">Mude a paciente</h2>
+    <div class="exemplos" id="exemplos" role="group" aria-label="Pacientes prontos"></div>
+    <div class="linha">
+      <label class="idade" for="age"><span>Idade</span><b id="v-age">72</b><input type="range" id="age" min="18" max="100"></label>
+      <fieldset class="opcoes"><legend class="oculto">Sexo</legend>
+        <label><input type="radio" name="sex" value="2"><span>Mulher</span></label><label><input type="radio" name="sex" value="1"><span>Homem</span></label>
+      </fieldset>
+    </div>
+    <fieldset><legend>Sintomas ao internar</legend><div class="marcas" id="sintomas"></div></fieldset>
+    <fieldset><legend>Doenças que já tinha</legend><div class="marcas" id="doencas"></div></fieldset>
+    <details>
+      <summary><span>Mais respostas</span> <small id="resumo-mais"></small></summary>
+      <div class="mais">
+        <label class="idade" for="days_sym"><span>Sintomas antes de internar</span><b id="v-days_sym"></b><input type="range" id="days_sym" min="0" max="30"></label>
+        <fieldset class="opcoes"><legend>Doses contra covid</legend>
+          <label><input type="radio" name="n_doses" value="0"><span>0</span></label><label><input type="radio" name="n_doses" value="1"><span>1</span></label><label><input type="radio" name="n_doses" value="2"><span>2</span></label><label><input type="radio" name="n_doses" value="3"><span>3</span></label><label><input type="radio" name="n_doses" value="4"><span>4</span></label>
+        </fieldset>
+        <fieldset class="opcoes"><legend>Vacina da gripe</legend>
+          <label><input type="radio" name="VACINA" value="1"><span>Sim</span></label><label><input type="radio" name="VACINA" value="2"><span>Não</span></label><label><input type="radio" name="VACINA" value="9"><span>Não sabe</span></label>
+        </fieldset>
+        <label class="regiao" for="region">Região do hospital<select id="region"><option value="N">Norte</option><option value="NE">Nordeste</option><option value="CO">Centro-Oeste</option><option value="SE">Sudeste</option><option value="S">Sul</option></select></label>
+        <fieldset><legend>Outros sintomas</legend><div class="marcas" id="sintomas-mais"></div></fieldset>
+        <fieldset><legend>Outras doenças</legend><div class="marcas" id="doencas-mais"></div></fieldset>
+      </div>
+    </details>
+    <p class="alerta" id="alerta" role="status" hidden></p>
+    <p class="cuidado"><b>Pacientes fictícios.</b> Isto é um estudo, não uma ferramenta médica: não serve para decidir sobre a saúde de ninguém. O que você marca fica só no seu navegador.</p>
+  </form>
+
+  <div class="mudancas">
+    <h2 id="efeitos-titulo"></h2>
+    <p id="efeitos-nota"></p>
+    <ul id="efeitos"></ul>
+    <p class="cuidado"><b>São associações, não causas.</b> Tosse e asma, por exemplo, baixam o risco previsto. Não protegem ninguém: todos na base já estavam graves o bastante para internar.</p>
+  </div>
+</section>
+
+<section class="noite" aria-labelledby="duelo-titulo">
+  <div class="folha">
+    <h2 id="duelo-titulo">Qual destas duas pessoas corre mais risco?</h2>
+    <p class="guia" id="duelo-frase" aria-live="polite"></p>
+    <div class="duelo" id="duelo">
+      <div class="lado">
+        <button type="button" id="lado-0" aria-pressed="false"><svg viewBox="0 0 340 262" aria-hidden="true"></svg><b class="quem"></b><span class="tem"></span></button>
+        <div class="votos" id="votos-0"></div><p id="real-0"></p>
+      </div>
+      <div class="lado">
+        <button type="button" id="lado-1" aria-pressed="false"><svg viewBox="0 0 340 262" aria-hidden="true"></svg><b class="quem"></b><span class="tem"></span></button>
+        <div class="votos" id="votos-1"></div><p id="real-1"></p>
+      </div>
+      <button type="button" class="botao" id="outra" hidden>Outra dupla</button>
+    </div>
+
+    <div class="empate">
+      <div class="empate-texto">
+        <h2>Em 100 pares, os dois modelos acertam a ordem em 66</h2>
+        <p>Um par são dois internados de 2023 e 2024. O modelo acerta quando dá o risco maior a quem morreu, ou a quem morreu primeiro. No sorteio, acertaria 50.</p>
+        <p>A rede só leva vantagem clara para separar quem morre na primeira semana: 67,3 contra 65,9.</p>
+        <button type="button" class="botao" id="rever-pares">Contar de novo</button>
+      </div>
+      <div class="pares" id="pares">
+        <figure class="classico"><figcaption><b id="n-classico">66</b><span>Modelo clássico<br>média de <i id="c-classico"></i></span></figcaption><svg id="pares-classico" role="img" aria-label="Modelo clássico: 66 de 100 pares na ordem certa"></svg></figure>
+        <figure class="rede"><figcaption><b id="n-rede">66</b><span>Rede neural<br>média de <i id="c-rede"></i></span></figcaption><svg id="pares-rede" role="img" aria-label="Rede neural: 66 de 100 pares na ordem certa"></svg></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tempo" id="tempo" data-periodo="0" aria-labelledby="tempo-titulo">
+  <div class="folha">
+    <div class="tempo-texto">
+      <h2 id="tempo-titulo">Com dados antigos, o modelo previu mais mortes do que aconteceram</h2>
+      <div class="periodos" role="group" aria-label="Época do teste e do treino">
+        <button type="button" data-periodo="0"><b>2020 e 2021</b><span>quando ele aprendeu</span></button>
+        <button type="button" data-periodo="1"><b>2023 e 2024</b><span>com o mesmo treino</span></button>
+        <button type="button" data-periodo="2"><b>2023 e 2024</b><span>com treino recente</span></button>
+      </div>
+      <p id="tempo-texto"></p>
+      <p class="erro">Erro médio: <b id="tempo-erro"></b> em cada 100 <span id="tempo-faixa"></span></p>
+    </div>
+    <div class="tempo-grafico">
+      <svg id="calibracao" role="img" aria-label="Mortes esperadas e mortes que aconteceram em dez grupos de internados"></svg>
+      <p id="grupo" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section class="fecho folha" aria-labelledby="fecho-titulo">
+  <h2 id="fecho-titulo">Antes de trocar o modelo, atualize os dados.</h2>
+  <div>
+    <svg id="ganhos" role="img" aria-label="Pares a mais na ordem certa em 100: trocar pela rede neural, mais 0,2; treinar com dados recentes, mais 2,7"></svg>
+    <p>Pares a mais na ordem certa, em 100. O traço é a margem de erro de 95%. O ganho da rede é a média de dez amostras de treino. O dos dados recentes vem de uma amostra, testada nos mesmos anos em municípios que o modelo não viu: mostra o custo de um treino antigo, não o desempenho no ano seguinte.</p>
+  </div>
+</section>
+
+<section class="notas folha" aria-label="Como ler e limites">
+  <div>
+    <h3>Como ler</h3>
+    <p><b>A contagem</b> é a chance de morrer no hospital até cada dia. A alta encerra esse risco.</p>
+    <p><b>Risco parecido</b> são os internados de 2023 e 2024 na mesma faixa de risco previsto pelo modelo clássico. Têm o mesmo nível de risco, não as mesmas respostas.</p>
+    <p><b>Modelo clássico</b> é o Fine-Gray e <b>rede neural</b> é a DeepHit, os melhores de cada tipo entre seis. A rede da página é um dos treinos: outro daria riscos um pouco diferentes.</p>
+  </div>
+  <div>
+    <h3>Limites</h3>
+    <p>Quase ninguém tinha três doses de vacina em 2020 e 2021. O efeito delas aqui é uma extrapolação.</p>
+    <p>Raça, zona e gestação entram nos modelos, mas ficam fixas: branca, urbana e não gestante, com infecção adquirida fora do hospital.</p>
+    <p>De 11% a 12% das internações de cada ano não têm desfecho conhecido e ficaram fora. Mortes depois da alta não aparecem.</p>
+  </div>
+  <details>
+    <summary><span>Os seis modelos, para quem quer conferir</span></summary>
+    <div class="rola" data-rola tabindex="0" role="group" aria-label="Tabela dos seis modelos">
+    <table>
+      <thead><tr><th scope="col">Modelo</th><th scope="col">Pares certos em 100</th><th scope="col">Diferença para o Fine-Gray (95%)</th><th scope="col">Erro médio do risco em 100</th></tr></thead>
+      <tbody id="tabela"></tbody>
+    </table>
+    </div>
+    <p>Médias de dez amostras de treino. O Random Survival Forest teve um treino só.</p>
+  </details>
+</section>
 </main>
-<div class="dica" id="dica" role="status"></div>
-<script type="module" src="painel.js"></script>
+
+<footer class="folha">
+  <p>Dados: <a href="https://dadosabertos.saude.gov.br/dataset/srag-2019-a-2026">SIVEP-Gripe</a>, base pública e anônima do Ministério da Saúde. Treino com 100 mil internações de adultos de 2020 e 2021, teste em todas as 194.612 de 2023 e 2024.</p>
+  <p><a href="https://github.com/ArthurGoon/sobrevida">Método, código e resultados completos</a>. Arthur Gon.</p>
+</footer>
 </body>
 </html>

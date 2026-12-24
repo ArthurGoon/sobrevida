@@ -13,8 +13,9 @@ Usage: python -m sobrevida.checks [--stage penalty|period|sample|all]
   years, each draw with its own network seed. The ten seeds of ``sobrevida.robustness`` share one
   draw, so they cannot show this source of variation.
 
-Outputs in ``results/tables``: ``check_penalty.csv``, ``check_period.csv``, ``check_samples.csv``
-(one row per draw and model) and ``samples_vs_finegray.csv`` (mean difference over the draws, with
+Outputs in ``results/tables``: ``check_penalty.csv``, ``check_period.csv``,
+``check_period_deciles.csv`` (predicted and observed 28-day risk by tenth of the patients, for the
+fits of the ``period`` stage), ``check_samples.csv`` (one row per draw and model) and ``samples_vs_finegray.csv`` (mean difference over the draws, with
 an interval that adds the variation between draws to the sampling of test municipalities). Nothing
 here is used to choose a model.
 """
@@ -28,7 +29,7 @@ import pandas as pd
 
 from sobrevida import config
 from sobrevida.evaluate import eval_kwargs, grid
-from sobrevida.metrics import evaluate_all, uno_c
+from sobrevida.metrics import calibration_deciles, evaluate_all, uno_c
 from sobrevida.models.classical import CoxCauseSpecific, FineGray
 from sobrevida.robustness import (
     CLUSTER_DIFF_CSV,
@@ -50,6 +51,12 @@ SAMPLES = tuple(range(10))
 KEYS = ("uno_c", "ibs", "brier_7", "auc_7", "auc_28", "ici")
 PENALTY_CSV = config.TABLES / "check_penalty.csv"
 PERIOD_CSV = config.TABLES / "check_period.csv"
+PERIOD_DECILES_CSV = config.TABLES / "check_period_deciles.csv"
+FITS = (
+    "trained 2020-2021, validation 2020-2021",
+    "trained 2020-2021, test 2023-2024",
+    "trained 2023-2024, other municipalities 2023-2024",
+)
 SAMPLES_CSV = config.TABLES / "check_samples.csv"
 SAMPLES_DIFF_CSV = config.TABLES / "samples_vs_finegray.csv"
 CLASSICAL = {REFERENCE: FineGray, "coxcs": CoxCauseSpecific}
@@ -90,6 +97,19 @@ def stage_penalty() -> None:
     pd.DataFrame(rows).to_csv(PENALTY_CSV, index=False)
 
 
+def recent_predictions(x, t, e, codes, rng) -> np.ndarray:
+    """Fine-Gray trained on the test years, always predicting municipalities it did not see."""
+    fold = group_folds(codes, N_FOLDS, config.SEED)
+    cif = np.empty((len(t), len(grid())))
+    for k in range(N_FOLDS):
+        fit = np.flatnonzero(fold != k)
+        fit = np.sort(rng.choice(fit, min(config.N_TRAIN, len(fit)), replace=False))
+        model = FineGray().fit(x[fit], t[fit], e[fit])
+        cif[fold == k] = model.predict_cif(x[fold == k], grid())
+        print(f"period fold {k + 1}/{N_FOLDS}", flush=True)
+    return cif
+
+
 def stage_period(n_boot: int = N_BOOT) -> None:
     from sobrevida.data.splits import load_split
 
@@ -97,20 +117,23 @@ def stage_period(n_boot: int = N_BOOT) -> None:
     x, t, e, meta = load_split("test")
     codes = pd.factorize(municipality(meta["row_id"].to_numpy()))[0]
     old = FineGray().fit(*load_split("train")[:3])
-    val = _score(old, xv, tv, ev)
+    cif_val = old.predict_cif(xv, grid())
     cif_old = old.predict_cif(x, grid())
-
     rng = np.random.default_rng(config.SEED + 5)
-    fold = group_folds(codes, N_FOLDS, config.SEED)
-    cif_new = np.empty_like(cif_old)
-    for k in range(N_FOLDS):
-        fit = np.flatnonzero(fold != k)
-        fit = np.sort(rng.choice(fit, min(config.N_TRAIN, len(fit)), replace=False))
-        model = FineGray().fit(x[fit], t[fit], e[fit])
-        cif_new[fold == k] = model.predict_cif(x[fold == k], grid())
-        print(f"period fold {k + 1}/{N_FOLDS}", flush=True)
+    cif_new = recent_predictions(x, t, e, codes, rng)
 
     j = int(np.flatnonzero(grid() == config.CALIB_TIME)[0])
+    fits = list(zip(FITS, ((tv, ev, cif_val), (t, e, cif_old), (t, e, cif_new)), strict=True))
+    deciles = [
+        calibration_deciles(ti, ei, cif[:, j], config.CALIB_TIME).assign(fit=name)
+        for name, (ti, ei, cif) in fits
+    ]
+    pd.concat(deciles)[["fit", "bin", "n", "mean_pred", "obs"]].to_csv(
+        PERIOD_DECILES_CSV, index=False
+    )
+    if not n_boot:
+        return
+
     diffs = np.empty(n_boot)
     for b in range(n_boot):
         i = cluster_indices(codes, rng)
@@ -119,12 +142,8 @@ def stage_period(n_boot: int = N_BOOT) -> None:
         )
     lo, hi = np.percentile(diffs, [2.5, 97.5])
     rows = []
-    for name, m in (
-        ("trained 2020-2021, validation 2020-2021", val),
-        ("trained 2020-2021, test 2023-2024", evaluate_all(t, e, cif_old, **eval_kwargs())),
-        ("trained 2023-2024, other municipalities 2023-2024",
-         evaluate_all(t, e, cif_new, **eval_kwargs())),
-    ):  # fmt: skip
+    for name, (ti, ei, cif) in fits:
+        m = evaluate_all(ti, ei, cif, **eval_kwargs())
         rows.append({"fit": name, **{k: m[k] for k in KEYS}})
     out = pd.DataFrame(rows)
     # the fall in C split in two parts that add up to the total

@@ -51,3 +51,21 @@ def test_observed_bands_are_aggregates_of_the_whole_test_set():
     for b in bands:
         assert all(0 <= v <= 1 for v in b["curva"])
         assert all(x <= y for x, y in zip(b["curva"], b["curva"][1:], strict=False))
+
+
+def test_expected_and_observed_by_period_come_from_the_tables():
+    period = pd.read_csv(config.TABLES / "check_period.csv")
+    deciles = pd.read_csv(config.TABLES / "check_period_deciles.csv")
+    assert len(PAGE["periodos"]) == len(period) == 3
+    for row, shown in zip(period.itertuples(), PAGE["periodos"], strict=True):
+        table = deciles[deciles["fit"] == row.fit]
+        assert shown["erro"] == pytest.approx(row.ici, abs=1e-4)
+        # the ten groups are the same ones behind the published error
+        gap = (table["mean_pred"] - table["obs"]).abs()
+        assert (gap * table["n"]).sum() / table["n"].sum() == pytest.approx(row.ici, abs=1e-6)
+        for group, (expected, observed) in zip(table.itertuples(), shown["grupos"], strict=True):
+            assert expected == pytest.approx(group.mean_pred, abs=1e-4)
+            assert observed == pytest.approx(group.obs, abs=1e-4)
+    runs = pd.read_csv(config.TABLES / "check_samples.csv")
+    error = runs.loc[runs["model"] == "finegray", "ici"]
+    assert PAGE["erro_amostras"] == pytest.approx([error.min(), error.max()], abs=1e-4)
