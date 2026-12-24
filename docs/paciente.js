@@ -80,16 +80,16 @@ export function iniciarPaciente(d) {
 
   const curva = () => estado.curvas[estado.leitura];
 
-  function mudou() {
+  function mudou(evento) {
     tocada = true;
     parar();
     estado.dia = 28;
     estado.comparar = null;
-    refazer();
+    refazer(evento?.target.type === "range" ? 0 : 600); // arrastando, o número anda junto com a mão
   }
 
   // Refaz a conta e tudo que depende dela
-  function refazer() {
+  function refazer(ms = 600) {
     const r = (estado.r = respostas());
     const x = entrada(r, d.entrada);
     const fg = fineGray(x, d.finegray);
@@ -113,7 +113,7 @@ export function iniciarPaciente(d) {
     desenharTira();
     const novas = Object.fromEntries(LEITURAS.map((l) => [l, estado.curvas[l][DIA28]]));
     const antes = vistas ?? novas;
-    parar = levar(0, 1, vistas ? 600 : 0, (t) => {
+    parar = levar(0, 1, vistas ? ms : 0, (t) => {
       vistas = Object.fromEntries(LEITURAS.map((l) => [l, antes[l] + (novas[l] - antes[l]) * t]));
       escreverContagens();
       titular();
