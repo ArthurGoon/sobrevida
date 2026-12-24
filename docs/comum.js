@@ -36,29 +36,3 @@ export function levar(de, ate, ms, passo, fim = () => {}) {
   quadro = requestAnimationFrame(andar);
   return () => cancelAnimationFrame(quadro);
 }
-
-// Chama uma vez quando o elemento entra na tela.
-export function aoEntrar(elemento, faca, parte = 0.35) {
-  const olho = new IntersectionObserver((vistos) => {
-    if (vistos.some((v) => v.isIntersecting)) { olho.disconnect(); faca(); }
-  }, { threshold: parte });
-  olho.observe(elemento);
-}
-
-// O desenho usa a largura real, para a letra não encolher no celular.
-export function tela(elemento, altura) {
-  const largura = Math.max(260, Math.round(elemento.getBoundingClientRect().width));
-  elemento.replaceChildren();
-  elemento.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
-  elemento.setAttribute("height", altura);
-  return largura;
-}
-
-export function aoMudarLargura(faca) {
-  let largura = innerWidth;
-  addEventListener("resize", () => {
-    if (innerWidth === largura) return;
-    largura = innerWidth;
-    faca();
-  });
-}

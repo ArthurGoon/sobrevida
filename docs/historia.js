@@ -1,6 +1,6 @@
 // A história em cinco cenas, no mesmo palco: a rolagem escolhe a cena, a câmera e a luz fazem a passagem.
 import { Cena, espalhar, plateia, trocarSexo } from "./cena.js";
-import { $, DIA28, TETO, levar, novo, numero, parado, sinal, svg } from "./comum.js";
+import { $, TETO, levar, novo, numero, parado, sinal, svg } from "./comum.js";
 import { CAMPOS, criarContas, lista, montarFormulario, nomeNaFrase } from "./respostas.js";
 
 const mortes = (n) => `${n} ${n === 1 ? "morte" : "mortes"}`;
@@ -155,7 +155,12 @@ export function iniciar(d) {
   $("fechar-opcoes").addEventListener("click", () => { $("opcoes").open = false; $("opcoes").querySelector("summary").focus(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("opcoes").open) { $("opcoes").open = false; $("opcoes").querySelector("summary").focus(); } });
   document.addEventListener("pointerdown", (e) => { if ($("opcoes").open && !$("opcoes").contains(e.target) && e.target !== $("age")) $("opcoes").open = false; });
-  $("opcoes").addEventListener("toggle", () => { if ($("opcoes").open) tocar(); });
+  $("opcoes").addEventListener("toggle", () => {
+    if (!$("opcoes").open) return;
+    tocar();
+    const espaco = $("opcoes").querySelector("summary").getBoundingClientRect().top;
+    $("form").style.maxHeight = `${Math.max(260, espaco - (estreita() ? 60 : 78))}px`; // cabe entre o topo e o botão
+  });
 
   // Os 28 dias passam com o sol: a sombra gira e a conta sobe dia a dia
   function passarOsDias(fim) {
@@ -206,7 +211,7 @@ export function iniciar(d) {
     botoes.forEach((b, i) => {
       b.setAttribute("aria-pressed", ITENS[i] === item);
       if (ITENS[i].trocado) b.querySelector("span").textContent = ITENS[i] === item ? ITENS[i].trocado : ITENS[i].nome;
-      if (ITENS[i] === item) { const n = inteiro(risco) - inteiro(inicial); b.classList.add("visto"); b.querySelector("b").textContent = n ? sinal(n) : "igual"; }
+      if (ITENS[i] === item) { const n = inteiro(risco) - inteiro(inicial); b.querySelector("b").textContent = n ? sinal(n) : "igual"; }
     });
     $("mudou-peso").textContent = item ? diferenca(inicial, risco) : "";
     pararPeso();
@@ -244,7 +249,7 @@ export function iniciar(d) {
     apontou = false;
     $("placar").classList.remove("aparece");
     $("t2").textContent = "Quem corre mais risco?";
-    $("duelo-frase").textContent = "Dois pacientes fictícios. Toque em quem deve ser atendido primeiro.";
+    $("duelo-frase").textContent = "Dois pacientes fictícios. Toque em um deles.";
     DUPLAS[vez].forEach((ficha, k) => {
       const p = dois[k];
       trocarSexo(p, ficha.sex);
@@ -404,6 +409,9 @@ export function iniciar(d) {
   }
   const secoes = [...document.querySelectorAll(".cena")];
   const escolher = () => {
+    // no fim da página, o palco sobe junto com a última cena
+    const sobe = Math.min(0, secoes.at(-1).getBoundingClientRect().top);
+    $("palco").style.transform = sobe ? `translateY(${sobe}px)` : "";
     const meio = innerHeight * 0.5;
     irPara(Math.max(0, secoes.findLastIndex((s) => s.getBoundingClientRect().top < meio)));
   };
@@ -425,6 +433,7 @@ export function iniciar(d) {
   new ResizeObserver(medir).observe($("palco"));
   medir();
   gente.forEach((p) => { p.idade = p.alvoIdade = base.age + (p.sorte - 0.5) * 7; });
+  montarDupla();
   refazer();
   escolher();
 }
