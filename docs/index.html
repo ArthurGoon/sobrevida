@@ -35,7 +35,7 @@
 
 <section class="paciente folha" aria-labelledby="titulo">
   <div class="abertura">
-    <h1 id="titulo">De cada 100 pacientes como esta mulher de 72 anos, o modelo prevê <strong>24 mortes</strong> no hospital em até 28 dias.</h1>
+    <h1 id="titulo" data-leitura="classico">De cada 100 pacientes como esta mulher de 72 anos, o modelo prevê <strong>24 mortes</strong> no hospital em até 28 dias.</h1>
     <div class="resposta">
       <p>Em uma internação respiratória grave, uma rede neural prevê o risco melhor que a estatística clássica?</p>
       <p><b>No geral, empatam. Dados recentes ajudaram mais que trocar de modelo.</b></p>
@@ -49,8 +49,8 @@
       <button type="button" id="b-rede" aria-pressed="false"><b id="l-rede">24</b><span><span class="longo">previstas pela </span>rede neural</span></button>
       <button type="button" id="b-real" aria-pressed="false"><b id="l-real">18</b><span>aconteceram<span class="longo"> em 2023 e 2024, com risco parecido</span></span></button>
     </div>
-    <svg id="multidao" role="img" aria-label="Cem pessoas desenhadas por um traço contínuo. As que o modelo conta entre as mortes ficam só no contorno."></svg>
     <p class="legenda" id="legenda" aria-live="polite"></p>
+    <svg id="multidao" role="img" aria-label="Cem pessoas desenhadas por um traço contínuo. As que o modelo conta entre as mortes ficam só no contorno."></svg>
     </div>
     <div class="dias">
       <button type="button" id="passar" aria-label="Passar os 28 dias"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="tocar" d="M5 3L17 10L5 17Z"/><path class="pausar" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>

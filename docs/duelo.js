@@ -18,6 +18,7 @@ export function iniciarDuelo(d) {
   const lados = [$("lado-0"), $("lado-1")];
   let vez = 0;
   let apontou = null;
+  let espera;
 
   function conta(ficha) {
     const x = entrada(paciente(ficha), d.entrada);
@@ -28,6 +29,7 @@ export function iniciarDuelo(d) {
 
   function montar() {
     apontou = null;
+    clearTimeout(espera);
     $("duelo").classList.remove("respondido");
     DUPLAS[vez].forEach((ficha, k) => {
       const b = lados[k];
@@ -43,7 +45,7 @@ export function iniciarDuelo(d) {
       $(`real-${k}`).textContent = "";
       b.querySelector(".aponte").textContent = ficha.sex === 2 ? "Ela corre mais risco" : "Ele corre mais risco";
     });
-    $("duelo-frase").textContent = "Aponte uma pessoa. Depois os dois modelos apontam a deles.";
+    $("duelo-frase").textContent = `Dupla ${vez + 1} de ${DUPLAS.length}. Aponte uma pessoa, e depois os dois modelos apontam a deles.`;
     $("outra").hidden = true;
   }
 
@@ -62,11 +64,19 @@ export function iniciarDuelo(d) {
     });
     const real = contas.map((x) => Math.round(x.real * 100));
     real.forEach((v, i) => { $(`real-${i}`).replaceChildren(novo("b", { textContent: v }), " em cada 100 internados com risco parecido morreram"); });
-    $("duelo-frase").textContent = c === r
-      ? "Os dois modelos apontam a mesma pessoa. Quem corre menos risco às vezes também morre: por isso nenhum modelo acerta sempre."
-      : "Aqui os dois modelos discordam. Os números abaixo usam as faixas de risco do modelo clássico, então não servem de desempate.";
-    $("outra").hidden = false;
-    $("outra").focus({ preventScroll: true });
+    // a conclusão chega junto com os números, depois dos votos
+    const frase = c !== r
+      ? "Os modelos discordam entre si. Os números abaixo usam as faixas de risco do modelo clássico, então não servem de desempate."
+      : `${c === k ? "Você e os dois modelos apontam a mesma pessoa." : "Os dois modelos apontam a outra pessoa."} Quem corre menos risco às vezes também morre: por isso nenhum modelo acerta sempre.`;
+    const concluir = () => {
+      $("duelo-frase").textContent = frase;
+      $("outra").textContent = vez + 1 < DUPLAS.length ? "Ver outros dois pacientes" : "Voltar à primeira dupla";
+      $("outra").hidden = false;
+      $("outra").focus({ preventScroll: true });
+    };
+    if (parado.matches) { concluir(); return; }
+    $("duelo-frase").textContent = "Agora os modelos.";
+    espera = setTimeout(concluir, 1200);
   }
   lados.forEach((b, k) => b.addEventListener("click", () => apontar(k)));
   $("outra").addEventListener("click", () => {

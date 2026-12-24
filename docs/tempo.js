@@ -82,7 +82,7 @@ export function iniciarTempo(d) {
     $("tempo-texto").textContent = TEXTOS[k];
     $("tempo-titulo").textContent = TITULOS[k];
     const [menor, maior] = d.erro_amostras;
-    $("tempo-faixa").textContent = k === 1 ? `Com outras dez amostras de treino, o erro ficou entre ${numero(menor * 100, 1)} e ${numero(maior * 100, 1)}.` : "";
+    $("tempo-faixa").textContent = k === 1 ? `Este treino errou mais que os outros dez, que ficaram entre ${numero(menor * 100, 1)} e ${numero(maior * 100, 1)}.` : "";
     const de = valores.map((g) => [...g]);
     const para = d.periodos[k].grupos;
     const erroAntes = erro;

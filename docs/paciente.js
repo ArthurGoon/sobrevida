@@ -24,10 +24,11 @@ export const NOMES = { ...SINTOMAS, ...DOENCAS };
 const A_VISTA = 4; // de cada grupo, quantas respostas ficam sempre na tela
 const REGIOES = { N: "Norte", NE: "Nordeste", CO: "Centro-Oeste", SE: "Sudeste", S: "Sul" };
 const LEITURAS = ["classico", "rede", "real"];
+const FIGURA_SIMPLES = { altura: 78, ombro: 14, quadril: 9.6, cabelo: "curto", roupa: "calca" };
 const PASSAGEM = 5600; // tempo dos 28 dias
 
 const pessoasDe = (risco) => (risco < 0.01 ? 0 : Math.round(Math.min(risco, TETO) * 100));
-const contagem = (risco) => (risco > TETO ? "mais de 80" : risco < 0.01 ? "menos de 1" : numero(risco * 100));
+const contagem = (risco) => (risco > TETO ? "80+" : risco < 0.01 ? "menos de 1" : numero(risco * 100));
 const mortes = (risco) => (risco < 0.015 ? "morte" : "mortes");
 
 export function iniciarPaciente(d) {
@@ -121,6 +122,22 @@ export function iniciarPaciente(d) {
     });
   }
 
+  // Na legenda, a mesma figura da multidão: contorno para quem morre, cheia para os demais
+  function item(classe, conta, texto) {
+    const figura = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    figura.setAttribute("viewBox", `0 0 34 ${ALTURA + 4}`);
+    figura.setAttribute("aria-hidden", "true");
+    pessoa(figura, FIGURA_SIMPLES, 17, ALTURA + 2, 1).dataset.estado = classe;
+    return novo("span", { className: "item" }, figura, novo("span", {}, novo("b", { textContent: conta }), ` ${texto}`));
+  }
+  let legendaAtual = "";
+  function escreverLegenda(...itens) {
+    const chave = JSON.stringify(itens);
+    if (chave === legendaAtual) return;
+    legendaAtual = chave;
+    $("legenda").replaceChildren(...itens.map((i) => item(...i)));
+  }
+
   // Termina a passagem dos números, para o título nunca ficar no paciente anterior
   function assentar() {
     parar();
@@ -131,8 +148,9 @@ export function iniciarPaciente(d) {
 
   function escreverContagens() {
     for (const nome of LEITURAS) {
-      const v = vistas[nome];
-      $(`l-${nome}`).textContent = v > TETO ? "80+" : v < 0.01 ? "<1" : numero(v * 100);
+      const { dia } = estado;
+      const v = dia === 28 ? vistas[nome] : dia ? estado.curvas[nome][dia - 1] : 0;
+      $(`l-${nome}`).textContent = v > TETO ? "80+" : v > 0 && v < 0.01 ? "<1" : numero(v * 100);
     }
   }
 
@@ -142,9 +160,10 @@ export function iniciarPaciente(d) {
     const quem = `${sex === 2 ? "esta mulher" : "este homem"} de ${age} anos`;
     const [antes, meio] = {
       classico: [`De cada 100 pacientes como ${quem}, o modelo prevê `, " no hospital em até 28 dias."],
-      rede: [`De cada 100 pacientes como ${quem}, a rede neural prevê `, " no hospital em até 28 dias."],
+      rede: [`De cada 100 pacientes como ${quem}, a rede prevê `, " no hospital em até 28 dias."],
       real: ["De cada 100 internados com risco parecido, houve ", " no hospital em até 28 dias."],
     }[estado.leitura];
+    $("titulo").dataset.leitura = estado.leitura;
     $("titulo").replaceChildren(antes, novo("strong", { textContent: `${contagem(risco)} ${mortes(risco)}` }), meio);
   }
 
@@ -175,24 +194,22 @@ export function iniciarPaciente(d) {
     });
     for (const nome of LEITURAS) $(`b-${nome}`).setAttribute("aria-pressed", nome === estado.leitura && !comparar);
 
-    const item = (classe, numero, texto) => {
-      const frase = novo("span", { textContent: ` ${texto}` });
-      frase.prepend(novo("b", { textContent: numero }));
-      return [novo("i", { className: classe }), frase];
-    };
+    const estreita = innerWidth < 760;
+    escreverContagens();
+    $("legenda").setAttribute("aria-live", passando ? "off" : "polite");
     if (comparar) {
       const sobe = comparar.com > comparar.sem;
       const [semEla, comEla] = comparar.casos;
-      $("legenda").replaceChildren(
-        ...item("partiu", menos, `${menos === 1 ? "morte" : "mortes"} ${sobe ? semEla : comEla}`),
-        ...item(`${estadoNovo} outra`, `${mais - menos} a ${sobe ? "mais" : "menos"}`, `${sobe ? comEla : `do que ${semEla}`}. A conta diz quantas, não quais.`),
+      escreverLegenda(
+        ["partiu", menos, `${menos === 1 ? "morte" : "mortes"} ${sobe ? semEla : comEla}`],
+        [estadoNovo, `${mais - menos} a ${sobe ? "mais" : "menos"}`, estreita ? "" : sobe ? comEla : `do que ${semEla}`],
       );
     } else {
       const verbo = estado.leitura === "real" ? ["morreu", "morreram"] : ["morte prevista", "mortes previstas"];
       const passou = risco > TETO;
-      $("legenda").replaceChildren(
-        ...item("partiu", passou ? "Mais de 80" : atual, `${verbo[atual === 1 ? 0 : 1]} até o dia ${dia}`),
-        ...item("segue outra", passou ? "Menos de 20" : 100 - atual, innerWidth < 760 ? "os demais" : "tiveram alta ou seguem internados"),
+      escreverLegenda(
+        ["partiu", passou ? "80+" : atual, `${verbo[atual === 1 ? 0 : 1]} até o dia ${dia}`],
+        ["segue", passou ? "até 20" : 100 - atual, estreita ? "os demais" : "tiveram alta ou seguem internados"],
       );
     }
     marcarDia();
@@ -298,7 +315,7 @@ export function iniciarPaciente(d) {
       : maior.detalhe === "idade" ? `${quem}, dez anos de idade são o que mais aumenta o risco previsto`
         : `${quem}, ${maior.frase} é a resposta que mais aumenta o risco previsto`;
     $("efeitos-nota").textContent = alto ? "A página para de contar em 80, então a diferença de cada resposta não aparece aqui. Desmarque algumas para ver."
-      : vistos.length ? "Mortes previstas em 100 pacientes, sem e com cada resposta. Toque em uma linha para ver a diferença entre as 100 pessoas."
+      : vistos.length ? "Mortes previstas em 100 pacientes, sem e com cada resposta. Toque em uma linha para ver a diferença entre as 100 pessoas. A conta diz quantas, não quais."
         : "Nenhuma das respostas marcadas muda a contagem em 100 pessoas.";
     $("efeitos").replaceChildren(...vistos.map((i) => {
       const dif = i.com - i.sem;
@@ -377,7 +394,7 @@ export function iniciarPaciente(d) {
     estado.dia = 0;
     mostrar();
     $("multidao").classList.add("desenhando");
-    setTimeout(() => { if (!tocada && !estado.comparar) passarOsDias(); }, 1100);
+    setTimeout(() => { if (!tocada && !estado.comparar) passarOsDias(); }, 1800);
     setTimeout(() => $("multidao").classList.remove("desenhando"), 2200);
   }
 }
