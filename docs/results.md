@@ -81,7 +81,7 @@ The patients changed too: the median age was 63 and 58 in 2020 and 2021, and 70 
 - No network comes close to that gain over Fine-Gray, in section 2 or in the ten draws of section 5. Recent data matter more than the choice between these models.
 - The recent model learns the effect of three and four vaccine doses, which the older data cannot show. It is scored in the same years it was trained on, so it measures the cost of old training data and not the performance to expect in a following year.
 
-Calibration curves: [calibration_deciles.png](../results/figures/calibration_deciles.png). Cumulative incidence: [cif_observed_vs_predicted.png](../results/figures/cif_observed_vs_predicted.png). Results by year, age band and region for the saved models: `results/tables/by_subgroup.csv`.
+The ten groups behind the three calibration errors above, drawn in the public page: `results/tables/check_period_deciles.csv`. Calibration curves: [calibration_deciles.png](../results/figures/calibration_deciles.png). Cumulative incidence: [cif_observed_vs_predicted.png](../results/figures/cif_observed_vs_predicted.png). Results by year, age band and region for the saved models: `results/tables/by_subgroup.csv`.
 
 ## 4. Sensitivity to two fields completed after admission
 

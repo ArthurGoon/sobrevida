@@ -1,0 +1,4 @@
+Fontes da página, reduzidas aos caracteres usados (pyftsubset, woff2).
+
+titulo, titulo-negrito    TeX Gyre Pagella    GUST-FONT-LICENSE.txt
+texto, texto-negrito      Lato                OFL.txt

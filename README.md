@@ -4,11 +4,13 @@
 
 **Redes neurais preveem melhor que a estatística clássica quem corre risco de morrer em uma internação respiratória grave?**
 
+[![Página do projeto: 100 pessoas desenhadas por um traço só, e a contagem de mortes previstas mudando com o paciente](docs/painel.gif)](https://arthurgoon.github.io/sobrevida/)
+
+### **[Abrir o painel](https://arthurgoon.github.io/sobrevida/)**
+
+Mude o paciente e veja 100 pessoas responderem. Depois compare a sua escolha com a dos dois modelos e veja a previsão envelhecer. É um estudo, não uma ferramenta médica.
+
 Um bom modelo de risco ajuda um hospital a saber a quem dar atenção primeiro. Trocar um modelo simples por uma rede neural custa mais para treinar, explicar e manter. Este estudo mede o que se ganha com a troca, em internações reais de todo o Brasil.
-
-**[Abrir a demonstração](https://arthurgoon.github.io/sobrevida/)**: monte um paciente fictício e veja a curva de risco do modelo clássico e da rede neural, ao lado do que aconteceu com internados de risco parecido. É um estudo, não uma ferramenta médica.
-
-[![Página com um paciente fictício, o risco previsto pelos dois modelos e a curva dos internados parecidos](docs/painel.png)](https://arthurgoon.github.io/sobrevida/)
 
 ## Resultado
 
@@ -20,6 +22,10 @@ Um bom modelo de risco ajuda um hospital a saber a quem dar atenção primeiro. 
 ![Diferença de cada modelo para o Fine-Gray em ordenar pacientes e em acertar a probabilidade](results/figures/main_figure.png)
 
 *Teste em 194.612 internações de 2023 e 2024. Quando o traço cruza o zero, não dá para dizer que há diferença. A margem de erro leva em conta a amostra de treino e o fato de pacientes da mesma cidade se parecerem.*
+
+![Mortes previstas e mortes que aconteceram em dez grupos de internados](docs/tempo.png)
+
+*O mesmo modelo em 2023 e 2024: em cada grupo, a previsão fica acima do que aconteceu.*
 
 **Na prática:** o Fine-Gray é a escolha mais sensata aqui. Treina em segundos, é mais fácil de explicar e empata com a melhor rede no geral. A DeepHit só faria sentido para ordenar o risco da primeira semana. O esforço rende mais em manter o treino atualizado.
 
@@ -60,7 +66,7 @@ make test lint
 `make robustness` e `make checks` aproveitam os treinos já listados em `results/tables`. Para refazer tudo, apague `seed_runs.csv` e `sensitivity_runs.csv` (mais duas horas) e `check_samples.csv`. `make app-assets app` abre uma versão local com os seis modelos.
 
 ```text
-docs/            demonstração, protocolo e resultados detalhados
+docs/            painel, protocolo e resultados detalhados
 src/sobrevida/   dados, modelos, métricas e análises
 results/         tabelas e figuras geradas pelo código, só com totais
 tests/           regras dos dados, métricas, modelos, demonstração e números do texto

@@ -15,9 +15,10 @@ Usage: python -m sobrevida.checks [--stage penalty|period|sample|all]
 
 Outputs in ``results/tables``: ``check_penalty.csv``, ``check_period.csv``,
 ``check_period_deciles.csv`` (predicted and observed 28-day risk by tenth of the patients, for the
-fits of the ``period`` stage), ``check_samples.csv`` (one row per draw and model) and ``samples_vs_finegray.csv`` (mean difference over the draws, with
-an interval that adds the variation between draws to the sampling of test municipalities). Nothing
-here is used to choose a model.
+fits of the ``period`` stage), ``check_samples.csv`` (one row per draw and model) and
+``samples_vs_finegray.csv`` (mean difference over the draws, with an interval that adds the
+variation between draws to the sampling of test municipalities). Nothing here is used to choose a
+model.
 """
 
 from __future__ import annotations

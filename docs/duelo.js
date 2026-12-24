@@ -33,10 +33,7 @@ export function iniciarDuelo(d) {
       const b = lados[k];
       const s = b.querySelector("svg");
       s.replaceChildren();
-      const cx = 170;
-      const figura = figuraDe(ficha);
-      svg(s, "path", { class: "chao", d: `M0 258H340` });
-      pessoa(s, figura, cx, 258, 3);
+      pessoa(s, figuraDe(ficha), 60, 255, 3);
       b.querySelector(".quem").textContent = `${ficha.sex === 2 ? "Mulher" : "Homem"}, ${ficha.age} anos`;
       const lista = ficha.tem.map((c) => NOMES[c][1]).join(", ");
       b.querySelector(".tem").textContent = lista[0].toUpperCase() + lista.slice(1);
@@ -44,8 +41,9 @@ export function iniciarDuelo(d) {
       b.disabled = false;
       $(`votos-${k}`).replaceChildren();
       $(`real-${k}`).textContent = "";
+      b.querySelector(".aponte").textContent = ficha.sex === 2 ? "Ela corre mais risco" : "Ele corre mais risco";
     });
-    $("duelo-frase").textContent = "Toque em quem você acha que corre mais risco.";
+    $("duelo-frase").textContent = "Aponte uma pessoa. Depois os dois modelos apontam a deles.";
     $("outra").hidden = true;
   }
 
@@ -86,9 +84,9 @@ export function iniciarDuelo(d) {
     const pares = Array.from({ length: 100 }, (_, i) => {
       const g = svg(s, "g", { class: "par" });
       const [x, y] = [(i % 10) * w, Math.floor(i / 10) * h + h - 5];
-      const simples = { altura: 72, ombro: 11, quadril: 8.5, cabelo: "curto", roupa: "calca" };
+      const simples = { altura: 78, ombro: 14, quadril: 9.6, cabelo: "curto", roupa: "calca" };
       pessoa(g, simples, x + 9, y, 0.42, "um");
-      pessoa(g, { ...simples, altura: 66 }, x + 21, y, 0.42, "outro");
+      pessoa(g, { ...simples, altura: 70 }, x + 21, y, 0.42, "outro"); // quem o modelo não apontou
       return g;
     });
     return { nome, certos: Math.round(c * 100), pares };

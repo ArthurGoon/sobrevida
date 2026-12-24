@@ -1,5 +1,5 @@
 // Capítulos 1 e 2: o paciente, as 100 pessoas, a tira dos 28 dias e o que muda a previsão.
-import { $, DIA28, TETO, aoMudarLargura, levar, novo, numero, parado, sinal, svg, tela } from "./comum.js";
+import { $, DIA28, TETO, aoMudarLargura, levar, novo, numero, parado, svg, tela } from "./comum.js";
 import { deepHit, entrada, fineGray } from "./modelo.js";
 import { ALTURA, figuraDe, multidao, ordemEspalhada, pessoa } from "./pessoas.js";
 
@@ -24,7 +24,7 @@ export const NOMES = { ...SINTOMAS, ...DOENCAS };
 const A_VISTA = 4; // de cada grupo, quantas respostas ficam sempre na tela
 const REGIOES = { N: "Norte", NE: "Nordeste", CO: "Centro-Oeste", SE: "Sudeste", S: "Sul" };
 const LEITURAS = ["classico", "rede", "real"];
-const PASSAGEM = 4200; // tempo dos 28 dias na primeira vez
+const PASSAGEM = 5600; // tempo dos 28 dias
 
 const pessoasDe = (risco) => Math.round(Math.min(risco, TETO) * 100);
 const contagem = (risco) => (risco > TETO ? "mais de 80" : risco < 0.01 ? "menos de 1" : numero(risco * 100));
@@ -42,6 +42,8 @@ export function iniciarPaciente(d) {
   const ordem = ordemEspalhada(pessoas.length, colunas);
   let parar = () => {};
   let tocada = false;
+  let passando = false;
+  let vistas = null; // o que está escrito agora em cada leitura, para os números andarem até o valor novo
 
   // Controles
   const exemplos = d.exemplos.filter((e) => e.nome).map((e) => {
@@ -95,7 +97,7 @@ export function iniciarPaciente(d) {
     estado.faixa = d.observado.find((o) => risco < o.ate) ?? d.observado.at(-1);
     estado.curvas = { classico: fg, rede: deepHit(x, d.deephit, d.dias), real: estado.faixa.curva };
 
-    $("form-titulo").textContent = r.sex === 2 ? "Mude a paciente" : "Mude o paciente";
+    $("form-titulo").textContent = r.sex === 2 ? "A paciente" : "O paciente";
     $("v-age").textContent = r.age;
     $("v-days_sym").textContent = r.days_sym === 1 ? "1 dia" : `${r.days_sym} dias`;
     exemplos.forEach(([b, e]) => b.setAttribute("aria-pressed", Object.keys(e).every((c) => e[c] === r[c])));
@@ -105,20 +107,34 @@ export function iniciarPaciente(d) {
       { 1: "vacina da gripe", 2: "sem vacina da gripe", 9: "vacina da gripe: não sabe" }[r.VACINA],
       REGIOES[r.region], outras && `mais ${outras} ${outras === 1 ? "resposta" : "respostas"}`,
     ].filter(Boolean).join(", ");
-    for (const nome of LEITURAS) $(`l-${nome}`).textContent = contagem(estado.curvas[nome][DIA28]).replace("mais de ", "+").replace("menos de ", "<");
     avisar(r, risco);
+    $("porque").hidden = pessoasDe(risco) - pessoasDe(estado.faixa.curva[DIA28]) < 2;
     listarEfeitos(r, risco);
-    titular();
     desenharTira();
-    mostrar();
+    const novas = Object.fromEntries(LEITURAS.map((l) => [l, estado.curvas[l][DIA28]]));
+    const antes = vistas ?? novas;
+    parar = levar(0, 1, vistas ? 600 : 0, (t) => {
+      vistas = Object.fromEntries(LEITURAS.map((l) => [l, antes[l] + (novas[l] - antes[l]) * t]));
+      escreverContagens();
+      titular();
+      mostrar();
+    });
+  }
+
+  function escreverContagens() {
+    for (const nome of LEITURAS) {
+      const v = vistas[nome];
+      $(`l-${nome}`).textContent = v > TETO ? "80+" : v < 0.01 ? "<1" : numero(v * 100);
+    }
   }
 
   function titular() {
-    const risco = curva()[DIA28];
-    const ela = estado.r.sex === 2 ? "ela" : "ele";
+    const risco = vistas[estado.leitura];
+    const { sex, age } = estado.r;
+    const quem = `${sex === 2 ? "esta mulher" : "este homem"} de ${age} anos`;
     const [antes, meio] = {
-      classico: [`De cada 100 pacientes como ${ela}, o modelo espera `, " no hospital em até 28 dias."],
-      rede: [`De cada 100 pacientes como ${ela}, a rede neural espera `, " no hospital em até 28 dias."],
+      classico: [`De cada 100 pacientes como ${quem}, o modelo prevê `, " no hospital em até 28 dias."],
+      rede: [`De cada 100 pacientes como ${quem}, a rede neural prevê `, " no hospital em até 28 dias."],
       real: ["De cada 100 internados com risco parecido, houve ", " no hospital em até 28 dias."],
     }[estado.leitura];
     $("titulo").replaceChildren(antes, novo("strong", { textContent: `${contagem(risco)} ${mortes(risco)}` }), meio);
@@ -140,7 +156,7 @@ export function iniciarPaciente(d) {
     const palco = $("palco");
     palco.dataset.leitura = estado.leitura;
     palco.classList.toggle("comparando", Boolean(comparar));
-    const atual = dia ? pessoasDe(curva()[dia - 1]) : 0;
+    const atual = dia === 28 ? pessoasDe(vistas[estado.leitura]) : dia ? pessoasDe(curva()[dia - 1]) : 0;
     const [menos, mais] = comparar ? [Math.min(comparar.sem, comparar.com), Math.max(comparar.sem, comparar.com)] : [atual, atual];
     const estadoNovo = comparar && comparar.com > comparar.sem ? "a-mais" : "a-menos";
     ordem.forEach((quem, posicao) => {
@@ -159,13 +175,15 @@ export function iniciarPaciente(d) {
         novo("i", { className: `${estadoNovo} outra` }), novo("b", { textContent: `${dif} a ${sobe ? "mais" : "menos"}` }), " com a resposta. A conta diz quantas, não quais.",
       );
     } else {
-      const verbo = estado.leitura === "real" ? "morreram" : "mortes esperadas";
+      const verbo = estado.leitura === "real" ? "morreram" : "mortes previstas";
       legenda.replaceChildren(
         novo("i", { className: "partiu" }), novo("b", { textContent: atual }), ` ${verbo} até o dia ${dia}`,
-        novo("i", { className: "segue outra" }), novo("b", { textContent: 100 - atual }), innerWidth < 760 ? " alta ou internados" : " tiveram alta ou seguem internados",
+        novo("i", { className: "segue outra" }), novo("b", { textContent: 100 - atual }), innerWidth < 760 ? " os demais" : " tiveram alta ou seguem internados",
       );
     }
     marcarDia();
+    $("passar").classList.toggle("passando", passando);
+    $("passar").setAttribute("aria-label", passando ? "Pausar" : "Passar os 28 dias");
     $("dia").setAttribute("aria-valuetext", `Dia ${dia}: ${atual} de 100`);
   }
 
@@ -187,7 +205,7 @@ export function iniciarPaciente(d) {
     const [fino, grosso] = topo <= 10 ? [1, 5] : topo <= 40 ? [2, 10] : [5, 20];
     for (let v = 0; v <= topo; v += fino) svg(grade, "line", { x1: x0, x2: x1, y1: y(v), y2: y(v), class: v % grosso ? "" : "forte" });
     for (const dia of estreita ? [0, 14, 28] : [0, 7, 14, 21, 28]) {
-      svg(s, "text", { x: x(dia), y: altura - 6, "text-anchor": dia ? "middle" : "start" }, dia ? `dia ${dia}` : "internação");
+      svg(s, "text", { x: x(dia), y: altura - 6, "text-anchor": dia ? "middle" : "start", class: "tique" }, dia ? `dia ${dia}` : "internação");
     }
     for (const v of [topo / 2, topo]) if (Number.isInteger(v)) svg(s, "text", { x: x0 + 5, y: y(v) + 15, class: "medida" }, v === topo ? `${v} em 100` : v);
 
@@ -208,6 +226,7 @@ export function iniciarPaciente(d) {
     svg(marca, "line", { y1: y1 - 4, y2: y0 });
     svg(marca, "circle", { r: 9 });
     svg(marca, "path", { d: "M-3 -3L-3 3M0 -3L0 3M3 -3L3 3" });
+    svg(marca, "text", { y: altura - 4, "text-anchor": "middle" });
     Object.assign($("dia").style, { left: `${x0 - 14}px`, width: `${x1 - x0 + 28}px`, height: `${y0}px` });
     marcarDia();
   }
@@ -220,17 +239,26 @@ export function iniciarPaciente(d) {
     marca.querySelector("circle").setAttribute("cy", yv);
     marca.querySelector("path").setAttribute("transform", `translate(0 ${yv})`);
     marca.setAttribute("class", estado.leitura);
+    const rotulo = marca.querySelector("text");
+    rotulo.textContent = estado.dia ? `dia ${estado.dia}` : "internação";
+    rotulo.setAttribute("text-anchor", estado.dia ? "middle" : "start");
+    for (const t of $("tira").querySelectorAll(".tique")) {
+      t.classList.toggle("coberto", Math.abs(Number(t.getAttribute("x")) - escala.x(estado.dia)) < 76);
+    }
     if (Number($("dia").value) !== estado.dia) $("dia").value = estado.dia;
   }
 
-  function passarOsDias(ms) {
+  function passarOsDias() {
     parar();
     estado.comparar = null;
-    parar = levar(0, 1, ms, (t) => {
+    const de = estado.dia >= 28 ? 0 : estado.dia;
+    passando = true;
+    const andar = levar(0, 1, PASSAGEM * (1 - de / 28), (t) => {
       // devolve ao tempo o passo igual: os dias não aceleram nem freiam
-      const dia = Math.round((1 - (1 - t) ** (1 / 3)) * 28);
+      const dia = Math.round(de + (1 - (1 - t) ** (1 / 3)) * (28 - de));
       if (dia !== estado.dia) { estado.dia = dia; mostrar(); }
-    });
+    }, () => { passando = false; mostrar(); });
+    parar = () => { andar(); passando = false; parar = () => {}; };
   }
 
   // Capítulo 2: o que cada resposta muda, em pessoas
@@ -256,14 +284,14 @@ export function iniciarPaciente(d) {
       : maior.detalhe === "idade" ? `${quem}, dez anos de idade são o que mais aumenta o risco previsto`
         : `${quem}, ${maior.frase} é a resposta que mais aumenta o risco previsto`;
     $("efeitos-nota").textContent = alto ? "Com risco acima de 80 em 100, tirar uma resposta quase não muda a conta. Desmarque algumas para ver a diferença de cada uma."
-      : vistos.length ? "Mortes esperadas em 100 pacientes, sem e com cada resposta. Toque em uma linha para ver a diferença entre as 100 pessoas."
+      : vistos.length ? "Mortes previstas em 100 pacientes, sem e com cada resposta. Toque em uma linha para ver a diferença entre as 100 pessoas."
         : "Nenhuma das respostas marcadas muda a contagem em 100 pessoas.";
     $("efeitos").replaceChildren(...vistos.map((i) => {
       const dif = i.com - i.sem;
       const b = novo("button", { type: "button" },
         novo("span", { className: "nome", textContent: i.nome }),
         novo("span", { className: "conta" }, `${i.sem} `, novo("em", { textContent: "→", ariaHidden: "true" }), novo("span", { className: "oculto", textContent: " para " }), novo("b", { textContent: i.com })),
-        fila(dif), novo("span", { className: `dif ${dif > 0 ? "sobe" : "desce"}`, textContent: sinal(dif) }));
+        fila(dif), novo("span", { className: `dif ${dif > 0 ? "sobe" : "desce"}`, textContent: `${Math.abs(dif)} a ${dif > 0 ? "mais" : "menos"}` }));
       b.setAttribute("aria-pressed", false);
       b.addEventListener("click", () => comparar(estado.comparar?.nome === i.nome ? null : i));
       b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") comparar(i); });
@@ -278,12 +306,14 @@ export function iniciarPaciente(d) {
     s.setAttribute("viewBox", `0 0 ${14 * 14} 34`);
     s.setAttribute("aria-hidden", "true");
     s.setAttribute("class", `fila ${dif > 0 ? "sobe" : "desce"}`);
-    const base = { altura: 70, ombro: 10.5, quadril: 8, cabelo: "curto", roupa: "calca" };
+    const base = { altura: 76, ombro: 13.5, quadril: 9.4, cabelo: "curto", roupa: "calca" };
     for (let k = 0; k < total; k++) pessoa(s, base, 7 + k * 14, 33, 0.44);
     return s;
   }
   function comparar(item) {
     parar();
+    vistas = Object.fromEntries(LEITURAS.map((l) => [l, estado.curvas[l][DIA28]]));
+    escreverContagens();
     estado.comparar = item;
     estado.leitura = "classico";
     estado.dia = 28;
@@ -310,7 +340,12 @@ export function iniciarPaciente(d) {
     Object.assign(estado, { dia: Number($("dia").value), comparar: null });
     mostrar();
   });
-  $("passar").addEventListener("click", () => { tocada = true; passarOsDias(PASSAGEM); });
+  $("passar").addEventListener("click", () => {
+    tocada = true;
+    if (!passando) { passarOsDias(); return; }
+    parar();
+    mostrar();
+  });
   // Ao chegar no capítulo 2, a maior diferença já aparece entre as 100 pessoas; na volta, a contagem.
   new IntersectionObserver(([v]) => {
     if (v.isIntersecting && !estado.comparar && primeira) comparar(primeira);
@@ -326,7 +361,7 @@ export function iniciarPaciente(d) {
     estado.dia = 0;
     mostrar();
     $("multidao").classList.add("desenhando");
-    setTimeout(() => { if (!tocada && !estado.comparar) passarOsDias(PASSAGEM); }, 1100);
+    setTimeout(() => { if (!tocada && !estado.comparar) passarOsDias(); }, 1100);
     setTimeout(() => $("multidao").classList.remove("desenhando"), 2200);
   }
 }

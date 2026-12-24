@@ -16,8 +16,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#fdf1f0">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="preload" href="fontes/texgyrepagella-bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fontes/Lato-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/titulo-negrito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fontes/texto.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="dados.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="estilo.css">
 <script type="module" src="painel.js"></script>
@@ -35,31 +35,35 @@
 
 <section class="paciente folha" aria-labelledby="titulo">
   <div class="abertura">
-    <h1 id="titulo">De cada 100 pacientes como ela, o modelo espera <strong>24 mortes</strong> no hospital em até 28 dias.</h1>
-    <p>Uma rede neural prevê melhor que a estatística clássica quem corre risco em uma internação respiratória grave? <b>No geral, as duas empatam.</b> Usar dados recentes ajudou mais que trocar de modelo.</p>
+    <h1 id="titulo">De cada 100 pacientes como esta mulher de 72 anos, o modelo prevê <strong>24 mortes</strong> no hospital em até 28 dias.</h1>
+    <div class="resposta">
+      <p>Em uma internação respiratória grave, uma rede neural prevê o risco melhor que a estatística clássica?</p>
+      <p><b>Empatam. Dados recentes ajudaram mais que trocar de modelo.</b></p>
+    </div>
   </div>
 
   <div class="palco" id="palco" data-leitura="classico">
     <div class="contagem">
     <div class="leituras" role="group" aria-label="Qual contagem mostrar">
-      <button type="button" id="b-classico" aria-pressed="true"><b id="l-classico">24</b><span>previstas pelo modelo clássico</span></button>
-      <button type="button" id="b-rede" aria-pressed="false"><b id="l-rede">24</b><span>previstas pela rede neural</span></button>
-      <button type="button" id="b-real" aria-pressed="false"><b id="l-real">18</b><span>aconteceram, com risco parecido</span></button>
+      <button type="button" id="b-classico" aria-pressed="true"><b id="l-classico">24</b><span><span class="longo">previstas pelo </span>modelo clássico</span></button>
+      <button type="button" id="b-rede" aria-pressed="false"><b id="l-rede">24</b><span><span class="longo">previstas pela </span>rede neural</span></button>
+      <button type="button" id="b-real" aria-pressed="false"><b id="l-real">18</b><span>aconteceram<span class="longo"> de verdade, em 2023 e 2024, com risco parecido</span></span></button>
     </div>
     <svg id="multidao" role="img" aria-label="Cem pessoas desenhadas por um traço contínuo. As que o modelo conta entre as mortes ficam só no contorno."></svg>
     <p class="legenda" id="legenda" aria-live="polite"></p>
     </div>
     <div class="dias">
-      <button type="button" id="passar" aria-label="Passar os 28 dias"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10L5 17Z"/></svg></button>
+      <button type="button" id="passar" aria-label="Passar os 28 dias"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="tocar" d="M5 3L17 10L5 17Z"/><path class="pausar" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
       <div class="tira">
         <svg id="tira" aria-hidden="true"></svg>
         <input type="range" id="dia" min="0" max="28" value="28" aria-label="Dia da internação">
       </div>
     </div>
+    <p class="porque" id="porque">Aconteceu menos porque a mortalidade caiu depois do treino. <a href="#tempo">Veja a previsão envelhecer</a></p>
   </div>
 
   <form id="form" autocomplete="off">
-    <h2 id="form-titulo">Mude a paciente</h2>
+    <h2 id="form-titulo">A paciente</h2>
     <div class="exemplos" id="exemplos" role="group" aria-label="Pacientes prontos"></div>
     <div class="linha">
       <label class="idade" for="age"><span>Idade</span><b id="v-age">72</b><input type="range" id="age" min="18" max="100"></label>
@@ -98,24 +102,24 @@
 
 <section class="noite" aria-labelledby="duelo-titulo">
   <div class="folha">
-    <h2 id="duelo-titulo">Qual destas duas pessoas corre mais risco?</h2>
+    <h2 id="duelo-titulo">Entre dois pacientes, quem corre mais risco?</h2>
     <p class="guia" id="duelo-frase" aria-live="polite"></p>
     <div class="duelo" id="duelo">
       <div class="lado">
-        <button type="button" id="lado-0" aria-pressed="false"><svg viewBox="0 0 340 262" aria-hidden="true"></svg><b class="quem"></b><span class="tem"></span></button>
+        <button type="button" id="lado-0" aria-pressed="false"><svg viewBox="0 0 120 256" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><b class="quem"></b><span class="tem"></span><span class="aponte botao"></span></button>
         <div class="votos" id="votos-0"></div><p id="real-0"></p>
       </div>
       <div class="lado">
-        <button type="button" id="lado-1" aria-pressed="false"><svg viewBox="0 0 340 262" aria-hidden="true"></svg><b class="quem"></b><span class="tem"></span></button>
+        <button type="button" id="lado-1" aria-pressed="false"><svg viewBox="0 0 120 256" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg><b class="quem"></b><span class="tem"></span><span class="aponte botao"></span></button>
         <div class="votos" id="votos-1"></div><p id="real-1"></p>
       </div>
-      <button type="button" class="botao" id="outra" hidden>Outra dupla</button>
+      <button type="button" class="botao" id="outra" hidden>Ver outros dois pacientes</button>
     </div>
 
     <div class="empate">
       <div class="empate-texto">
         <h2>Em 100 pares, os dois modelos acertam a ordem em 66</h2>
-        <p>Um par são dois internados de 2023 e 2024. O modelo acerta quando dá o risco maior a quem morreu, ou a quem morreu primeiro. No sorteio, acertaria 50.</p>
+        <p>Um par são dois internados de 2023 e 2024. O modelo acerta quando dá o risco maior a quem morreu. Se os dois morreram, a quem morreu primeiro. No sorteio, acertaria 50.</p>
         <p>A rede só leva vantagem clara para separar quem morre na primeira semana: 67,3 contra 65,9.</p>
         <button type="button" class="botao" id="rever-pares">Contar de novo</button>
       </div>
@@ -140,7 +144,8 @@
       <p class="erro">Erro médio: <b id="tempo-erro"></b> em cada 100 <span id="tempo-faixa"></span></p>
     </div>
     <div class="tempo-grafico">
-      <svg id="calibracao" role="img" aria-label="Mortes esperadas e mortes que aconteceram em dez grupos de internados"></svg>
+      <p class="chave"><span>Mortes</span><i class="linha-previsto"></i>previstas <i class="ponto-real"></i>aconteceram</p>
+      <svg id="calibracao" role="img" aria-label="Mortes previstas e mortes que aconteceram em dez grupos de internados"></svg>
       <p id="grupo" aria-live="polite"></p>
     </div>
   </div>
@@ -150,7 +155,7 @@
   <h2 id="fecho-titulo">Antes de trocar o modelo, atualize os dados.</h2>
   <div>
     <svg id="ganhos" role="img" aria-label="Pares a mais na ordem certa em 100: trocar pela rede neural, mais 0,2; treinar com dados recentes, mais 2,7"></svg>
-    <p>Pares a mais na ordem certa, em 100. O traço é a margem de erro de 95%. O ganho da rede é a média de dez amostras de treino. O dos dados recentes vem de uma amostra, testada nos mesmos anos em municípios que o modelo não viu: mostra o custo de um treino antigo, não o desempenho no ano seguinte.</p>
+    <p>Pares a mais na ordem certa, em 100. O traço é a margem de erro de 95%. O ganho da rede é a média de dez amostras de treino. O dos dados recentes vem de um treino só, com 2023 e 2024, testado nos mesmos anos em municípios que ele não viu. Ele mostra quanto se perde com um treino antigo. Não promete o mesmo no ano seguinte.</p>
   </div>
 </section>
 
