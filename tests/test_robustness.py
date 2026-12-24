@@ -106,3 +106,22 @@ def test_group_folds_keep_groups_together_and_balanced():
     assert all(len(np.unique(fold[codes == g])) == 1 for g in range(60))
     sizes = np.bincount(fold)
     assert len(sizes) == 5 and sizes.max() - sizes.min() < 40
+
+
+def test_samples_summary_pairs_each_draw_with_its_own_reference():
+    from sobrevida.checks import KEYS, samples_summary
+
+    models = ("finegray", "coxcs", *rb.NETS)
+    rows = [
+        {"sample": s, "model": m}
+        | {k: 0.6 + 0.1 * s + (0.01 if m != "finegray" else 0) for k in KEYS}
+        for s in range(4)
+        for m in models
+    ]
+    cluster = pd.DataFrame([{"model": m, "metric": k, "se": 0.002} for m in models for k in KEYS])
+    out = samples_summary(pd.DataFrame(rows).sample(frac=1, random_state=0), cluster)
+    assert np.allclose(out["mean_diff"], 0.01) and np.allclose(out["sd_sample"], 0)
+    assert np.allclose(
+        out["hi"] - out["mean_diff"], 1.959964 * 0.002
+    )  # only the test sampling left
+    assert (out["n_samples"] == 4).all() and (out["n_samples_above"] == 4).all()

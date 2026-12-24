@@ -134,39 +134,40 @@ def observed_bands(pred28: np.ndarray, time: np.ndarray, event: np.ndarray) -> l
 
 
 def comparison() -> list[dict]:
+    """Test metrics per model and differences to Fine-Gray, over ten training samples.
+
+    The Random Survival Forest has one fit, on the original sample.
+    """
     t = config.TABLES
-    models = pd.read_csv(t / "model_comparison.csv", keep_default_na=False).set_index("model")
-    seeds = pd.read_csv(t / "seed_runs.csv")
-    boot = pd.read_csv(t / "cluster_bootstrap.csv", keep_default_na=False)
-    boot = boot.set_index(["model", "metric"])
-    nets = pd.read_csv(t / "network_vs_finegray.csv").set_index(["model", "metric"])
-    classic = pd.read_csv(t / "cluster_differences.csv").set_index(["model", "metric"])
+    runs = pd.read_csv(t / "check_samples.csv").set_index(["model", "sample"])
+    diffs = pd.read_csv(t / "samples_vs_finegray.csv").set_index(["model", "metric"])
+    single = pd.read_csv(t / "cluster_differences.csv").set_index(["model", "metric"])
+    forest = pd.read_csv(t / "model_comparison.csv", keep_default_na=False).set_index("model")
     out = []
     for m in MODELS:
         row: dict = {"modelo": m}
-        for name, key in (("c", "uno_c"), ("erro", "ici")):
-            row[name] = round(float(models.loc[m, key]), 6)
-            row[f"{name}_sementes"] = rounded(seeds.loc[seeds["model"] == m, f"test_{key}"], 6)
-            row[f"{name}_ic"] = rounded(boot.loc[(m, key), ["lo", "hi"]].to_numpy(dtype=float), 6)
-            if (m, key) in nets.index:
-                d = nets.loc[(m, key), ["mean_diff", "lo", "hi"]]
-            elif (m, key) in classic.index:
-                d = classic.loc[(m, key), ["diff", "lo", "hi"]]
+        for name, key in (("c", "uno_c"), ("semana", "auc_7"), ("erro", "ici")):
+            if m == "rsf":
+                row[name] = round(float(forest.loc[m, key]), 6)
+                d, runs_diff = single.loc[(m, key), ["diff", "lo", "hi"]], []
             else:
-                d = None
+                row[name] = round(float(runs.loc[m, key].mean()), 6)
+                d = None if m == "finegray" else diffs.loc[(m, key), ["mean_diff", "lo", "hi"]]
+                runs_diff = [] if d is None else runs.loc[m, key] - runs.loc["finegray", key]
             row[f"{name}_dif"] = None if d is None else rounded(d.to_numpy(dtype=float), 6)
+            row[f"{name}_treinos"] = rounded(runs_diff, 6)
         out.append(row)
     return out
 
 
 def gains() -> list[dict]:
     """Extra pairs in the right order, against the Fine-Gray of 2020 and 2021, with 95% limits."""
-    net = pd.read_csv(config.TABLES / "network_vs_finegray.csv").set_index(["model", "metric"])
+    net = pd.read_csv(config.TABLES / "samples_vs_finegray.csv").set_index(["model", "metric"])
     net = net.loc[("deephit", "uno_c"), ["mean_diff", "lo", "hi"]].to_numpy(dtype=float)
     new = pd.read_csv(config.TABLES / "check_period.csv").iloc[0]
     new = -new[["uno_c_change_model", "uno_c_change_model_hi", "uno_c_change_model_lo"]]
     return [
-        {"nome": "rede", "ganho": rounded(net, 4)},
+        {"nome": "rede", "ganho": rounded(net, 6)},
         {"nome": "recente", "ganho": rounded(new.to_numpy(dtype=float), 6)},
     ]
 

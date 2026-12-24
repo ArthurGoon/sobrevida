@@ -60,7 +60,7 @@ th{font-weight:500;color:var(--leve)}td.n,th.n{text-align:right;font-variant-num
 <body>
 <main>
 <h1>Quem corre mais risco de morrer em uma internação respiratória grave?</h1>
-<p class="intro">Seis modelos aprenderam com 100 mil internações de 2020 e 2021 no Brasil e foram testados em 194.612 internações de 2023 e 2024. Monte um paciente fictício e compare o melhor modelo clássico com a rede neural que mais se destacou.</p>
+<p class="intro">Seis modelos aprenderam com 100 mil internações de 2020 e 2021 no Brasil e foram testados em 194.612 internações de 2023 e 2024. Monte um paciente fictício e compare o melhor modelo clássico com a melhor das três redes neurais.</p>
 <p class="aviso"><strong>Estudo estatístico, não ferramenta médica.</strong> Nenhum paciente real aparece aqui, e o resultado não serve para decidir sobre a saúde de ninguém. O que você marca fica só no seu navegador.</p>
 <noscript><p class="aviso">Esta página precisa de JavaScript. Os resultados também estão no <a href="https://github.com/ArthurGoon/sobrevida">repositório do projeto</a>.</p></noscript>
 <p class="aviso" id="falha" hidden>Não foi possível carregar os dados. Recarregue a página ou veja os resultados no <a href="https://github.com/ArthurGoon/sobrevida">repositório do projeto</a>.</p>
@@ -104,10 +104,11 @@ th{font-weight:500;color:var(--leve)}td.n,th.n{text-align:right;font-variant-num
   <section>
     <h2>A rede neural vence o modelo clássico?</h2>
     <p class="nota" id="comp-nota"></p>
-    <div class="abas" role="group" aria-label="Medida"><button type="button" data-medida="c" aria-pressed="true">Ordenar pacientes</button><button type="button" data-medida="erro" aria-pressed="false">Acertar o risco</button></div>
+    <div class="abas" role="group" aria-label="Medida"><button type="button" data-medida="c" aria-pressed="true">Ordenar pacientes</button><button type="button" data-medida="semana" aria-pressed="false">Primeira semana</button><button type="button" data-medida="erro" aria-pressed="false">Acertar o risco</button></div>
     <div class="legenda"><span><i style="background:var(--rede)"></i>Rede neural</span><span><i style="background:var(--classico)"></i>Modelo clássico</span></div>
     <svg id="comparacao" role="img" aria-label="Diferença de cada modelo para o Fine-Gray"></svg>
-    <p class="nota" id="comp-rodape" style="margin-top:8px"></p>
+    <p id="comp-conclusao" style="margin-top:8px"></p>
+    <p class="nota">Ponto grande: média. Traço: margem de erro de 95%. Se ele cruza o zero, não dá para dizer que há diferença. Pontos pequenos: dez amostras de treino diferentes. O Random Forest teve um treino só.</p>
     <div class="rolagem"><table><thead><tr><th>Modelo</th><th class="n">Pares na ordem certa</th><th class="n">Erro médio do risco</th></tr></thead><tbody id="tabela"></tbody></table></div>
   </section>
   <section>
@@ -115,7 +116,7 @@ th{font-weight:500;color:var(--leve)}td.n,th.n{text-align:right;font-variant-num
     <p class="nota">Cada ponto é um décimo dos pacientes, do menor ao maior risco previsto pelo Fine-Gray. Na linha, previsão e realidade seriam iguais.</p>
     <div class="legenda"><span><i style="background:var(--contexto)"></i>2020 e 2021</span><span><i style="background:var(--classico)"></i>2023 e 2024</span></div>
     <svg id="calibracao" role="img" aria-label="Risco previsto e óbitos observados por décimo de pacientes"></svg>
-    <p style="margin-top:12px">No período em que o modelo aprendeu, a previsão acompanha a realidade. Em 2023 e 2024 a mortalidade caiu e o modelo passou a exagerar o risco.</p>
+    <p style="margin-top:12px">No período em que o modelo aprendeu, a previsão acompanha a realidade. Em 2023 e 2024 a mortalidade caiu e o modelo passou a exagerar o risco. O tamanho do exagero muda com a amostra de treino. Aqui está o do modelo desta página.</p>
     <h3 style="margin-top:28px">Dados recentes ajudam mais que trocar de modelo</h3>
     <p class="nota">Pares a mais na ordem certa de risco, em 100, comparado ao Fine-Gray treinado em 2020 e 2021.</p>
     <svg id="ganhos" role="img" aria-label="Ganho de trocar de modelo e de treinar com dados recentes"></svg>
@@ -128,8 +129,8 @@ th{font-weight:500;color:var(--leve)}td.n,th.n{text-align:right;font-variant-num
   <h2>Como ler</h2>
   <p><strong>A curva</strong> mostra a chance de o paciente ter morrido no hospital até cada dia. Ela considera que a alta encerra o risco: quem saiu vivo não pode mais morrer naquela internação.</p>
   <p><strong>Internados parecidos</strong> são os de 2023 e 2024 com risco previsto na mesma faixa pelo Fine-Gray. São pessoas com o mesmo nível de risco, não com as mesmas respostas.</p>
-  <p><strong>A rede mostrada</strong> é um dos treinos da DeepHit. Outro treino, com os mesmos dados, daria um risco um pouco diferente para cada paciente. O Fine-Gray dá sempre o mesmo.</p>
-  <p><strong>Ordem certa</strong> vem do índice C. Entre dois pacientes, o modelo acerta quando dá o risco maior a quem morreu, ou a quem morreu primeiro. No sorteio, acertaria 50 em 100.</p>
+  <p><strong>A rede mostrada</strong> é um dos treinos da DeepHit. Outro treino, com os mesmos dados, daria um risco um pouco diferente para cada paciente. O Fine-Gray daria o mesmo.</p>
+  <p><strong>Ordem certa</strong> vem do índice C. Entre dois pacientes, o modelo acerta quando dá o risco maior a quem morreu, ou a quem morreu primeiro. No sorteio, acertaria 50 em 100. A aba da primeira semana olha só para quem morreu em até 7 dias, comparado com os outros.</p>
   <p><strong>Erro médio do risco</strong> é a distância entre o risco previsto e a parcela que morreu, em dez grupos de pacientes do menor ao maior risco.</p>
   <p><strong>As respostas são associações, não causas.</strong> Tosse e asma, por exemplo, baixam o risco previsto. Isso não quer dizer que protejam: todos aqui já estavam graves o bastante para internar, e quem interna por uma crise de asma costuma ser diferente de quem interna por outro motivo.</p>
   <h2>Limites</h2>

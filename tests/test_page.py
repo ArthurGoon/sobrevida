@@ -26,11 +26,19 @@ def test_coefficients_and_comparison_come_from_the_tables():
     coef = pd.read_csv(config.TABLES / "finegray_coefficients.csv").set_index("variable")["coef"]
     for i, b in zip(PAGE["finegray"]["posicao"], PAGE["finegray"]["coef"], strict=True):
         assert b == pytest.approx(coef[names[i]], abs=1e-6)
-    table = pd.read_csv(config.TABLES / "model_comparison.csv", keep_default_na=False)
-    table = table.set_index("model")
+    runs = pd.read_csv(config.TABLES / "check_samples.csv").groupby("model").mean()
+    diffs = pd.read_csv(config.TABLES / "samples_vs_finegray.csv").set_index(["model", "metric"])
     for row in PAGE["comparacao"]:
-        assert row["c"] == pytest.approx(table.loc[row["modelo"], "uno_c"], abs=1e-6)
-        assert row["erro"] == pytest.approx(table.loc[row["modelo"], "ici"], abs=1e-6)
+        m = row["modelo"]
+        if m == "rsf":
+            continue
+        assert row["c"] == pytest.approx(runs.loc[m, "uno_c"], abs=1e-6)
+        assert row["erro"] == pytest.approx(runs.loc[m, "ici"], abs=1e-6)
+        if m != "finegray":
+            for name, key in (("c", "uno_c"), ("semana", "auc_7")):
+                expected = diffs.loc[(m, key), "mean_diff"]
+                assert row[f"{name}_dif"][0] == pytest.approx(expected, abs=1e-6)
+            assert len(row["c_treinos"]) == len(row["semana_treinos"]) == 10
     period = pd.read_csv(config.TABLES / "check_period.csv").iloc[0]
     gain = {g["nome"]: g["ganho"] for g in PAGE["ganhos"]}["recente"][0]
     assert gain == pytest.approx(-period["uno_c_change_model"], abs=1e-4)

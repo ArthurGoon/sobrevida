@@ -16,6 +16,20 @@ const MODELOS = {
   deephit: ["DeepHit", true], deepsurv: ["DeepSurv", true], loghaz: ["Logistic hazard", true],
   finegray: ["Fine-Gray", false], coxcs: ["Cox", false], rsf: ["Random Forest", false],
 };
+const MEDIDAS = {
+  c: {
+    nota: "Em 100 pares de pacientes, quantos a mais ou a menos o modelo põe na ordem certa de risco, comparado ao Fine-Gray. À direita é melhor.",
+    conclusao: "Nenhuma rede fica claramente à frente. A DeepHit empata com o Fine-Gray.",
+  },
+  semana: {
+    nota: "A mesma conta, só para separar quem morreu nos primeiros 7 dias dos outros. À direita é melhor.",
+    conclusao: "Aqui a DeepHit fica à frente do Fine-Gray nas dez amostras de treino.",
+  },
+  erro: {
+    nota: "Diferença do erro médio do risco em 28 dias, em pontos percentuais, comparada ao Fine-Gray. À esquerda é melhor.",
+    conclusao: "Nenhuma rede acerta claramente mais o risco. O Random Forest erra bem mais.",
+  },
+};
 const TETO = 0.8; // acima disso há poucos pacientes reais para conferir a previsão
 const DIA28 = 27;
 const NS = "http://www.w3.org/2000/svg";
@@ -204,29 +218,25 @@ function iniciar(d) {
   }
 
   function desenharComparacao() {
-    const deC = medida === "c";
-    const ref = d.comparacao.find((m) => m.modelo === "finegray");
-    const linhas = [...d.comparacao].sort((a, b) => (deC ? b.c - a.c : a.erro - b.erro));
-    $("comp-nota").textContent = deC
-      ? "Em 100 pares de pacientes, quantos a mais ou a menos o modelo põe na ordem certa de risco, comparado ao Fine-Gray. À direita é melhor."
-      : "Diferença do erro médio do risco em 28 dias, em pontos percentuais, comparada ao Fine-Gray. À esquerda é melhor.";
-    $("comp-rodape").textContent = `Ponto grande: média. Traço: margem de erro de 95%, por município. Pontos pequenos: os dez treinos de cada rede. ${deC
-      ? "Só a DeepHit fica claramente à frente, e por menos de 1 par em 100."
-      : "As redes não se separam do Fine-Gray. O Random Forest erra bem mais."}`;
+    const emPares = medida !== "erro";
+    const linhas = [...d.comparacao].sort((a, b) => (emPares ? b[medida] - a[medida] : a.erro - b.erro));
+    const { nota, conclusao } = MEDIDAS[medida];
+    $("comp-nota").textContent = nota;
+    $("comp-conclusao").textContent = conclusao;
     const passo = 40;
     const altura = linhas.length * passo + 34;
     const [s, largura] = tela("comparacao", altura);
-    const valores = linhas.flatMap((m) => [...(m[`${medida}_dif`] ?? [0]), ...m[`${medida}_sementes`].map((v) => v - ref[medida])]);
+    const valores = linhas.flatMap((m) => [...(m[`${medida}_dif`] ?? [0]), ...m[`${medida}_treinos`]]);
     const [menor, maior] = [Math.min(...valores) * 100, Math.max(...valores) * 100];
     const folga = (maior - menor) * 0.05;
     const [a, b] = [122, largura - 10];
     const x = (v) => a + ((v - menor + folga) / (maior - menor + 2 * folga)) * (b - a);
     const base = linhas.length * passo;
-    const passoEixo = deC ? 0.5 : 2;
+    const passoEixo = emPares ? 0.5 : 2;
     for (let v = Math.ceil((menor - folga) / passoEixo) * passoEixo; v <= maior + folga; v += passoEixo) {
       svg(s, "line", { x1: x(v), x2: x(v), y1: 0, y2: base, stroke: cor(Math.abs(v) < 1e-9 ? "tinta" : "linha") });
-      if (deC && Math.abs(v % 1) > 1e-9 && largura < 420) continue;
-      svg(s, "text", { x: x(v), y: base + 20, "text-anchor": "middle", class: "eixo" }, Math.abs(v) < 1e-9 ? "0" : sinal(v, deC ? 1 : 0));
+      if (emPares && Math.abs(v % 1) > 1e-9 && largura < 420) continue;
+      svg(s, "text", { x: x(v), y: base + 20, "text-anchor": "middle", class: "eixo" }, Math.abs(v) < 1e-9 ? "0" : sinal(v, emPares ? 1 : 0));
     }
     linhas.forEach((m, k) => {
       const y = k * passo + passo / 2;
@@ -236,13 +246,13 @@ function iniciar(d) {
       const g = svg(s, "g");
       svg(g, "rect", { x: 0, y: y - passo / 2, width: largura, height: passo, fill: "transparent" });
       svg(g, "text", { x: 0, y: y + 5 }, nome);
-      m[`${medida}_sementes`].forEach((v, i) => svg(g, "circle", { cx: x((v - ref[medida]) * 100), cy: y + (i % 2 ? 9 : -9), r: 3, fill: tinta, opacity: 0.45 }));
+      m[`${medida}_treinos`].forEach((v, i) => svg(g, "circle", { cx: x(v * 100), cy: y + (i % 2 ? 9 : -9), r: 3, fill: tinta, opacity: 0.45 }));
       if (dif) svg(g, "line", { x1: x(dif[1] * 100), x2: x(dif[2] * 100), y1: y, y2: y, stroke: tinta, "stroke-width": 2 });
       svg(g, "circle", { cx: x(dif ? dif[0] * 100 : 0), cy: y, r: 6, fill: tinta, stroke: "#fff", "stroke-width": 2 });
       comDica(g, () => [nome, [
-        deC ? `Ordem certa em ${numero(m.c * 100, 1)} de 100 pares` : `Erro médio de ${numero(m.erro * 100, 1)} pontos`,
+        emPares ? `Ordem certa em ${numero(m[medida] * 100, 1)} de 100 pares` : `Erro médio de ${numero(m.erro * 100, 1)} pontos`,
         dif ? `Diferença: ${sinal(dif[0] * 100, 2)} (de ${sinal(dif[1] * 100, 2)} a ${sinal(dif[2] * 100, 2)})` : "Referência da comparação",
-        rede && "Média de dez treinos",
+        m.modelo === "rsf" ? "Um treino" : "Média de dez amostras de treino",
       ]]);
     });
   }
@@ -291,16 +301,18 @@ function iniciar(d) {
     const passo = 56;
     const [s, largura] = tela("ganhos", d.ganhos.length * passo);
     const maior = Math.max(...d.ganhos.map((g) => g.ganho[2]));
-    const x = (v) => (v / maior) * (largura - 56);
+    const menor = Math.min(0, ...d.ganhos.map((g) => g.ganho[1]));
+    const x = (v) => ((v - menor) / (maior - menor)) * (largura - 56);
     d.ganhos.forEach(({ nome, ganho: [v, lo, hi] }, k) => {
       const y = k * passo;
       const [titulo, tinta] = nomes[nome];
       const g = svg(s, "g");
       svg(g, "rect", { x: 0, y, width: largura, height: passo, fill: "transparent" });
       svg(g, "text", { x: 0, y: y + 16 }, titulo);
-      svg(g, "rect", { x: 0, y: y + 24, width: x(v), height: 18, rx: 3, fill: cor(tinta) });
+      svg(g, "rect", { x: Math.min(x(0), x(v)), y: y + 24, width: Math.abs(x(v) - x(0)), height: 18, rx: 3, fill: cor(tinta) });
       svg(g, "line", { x1: x(lo), x2: x(hi), y1: y + 33, y2: y + 33, stroke: cor("tinta"), "stroke-width": 1.5 });
       svg(g, "text", { x: x(hi) + 8, y: y + 38 }, sinal(v * 100, 1));
+      svg(g, "line", { x1: x(0), x2: x(0), y1: y + 21, y2: y + 45, stroke: cor("tinta") });
       comDica(g, () => [titulo, [`${sinal(v * 100, 1)} pares em 100 (de ${sinal(lo * 100, 1)} a ${sinal(hi * 100, 1)})`]]);
     });
   }

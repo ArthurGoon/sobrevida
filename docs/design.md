@@ -91,6 +91,14 @@ Global seed `SEED = 2026` (`sobrevida.config`).
 - Network minus Fine-Gray: mean over seeds, with variance `sd_seed^2 / 10 + se_cluster^2`.
 - Sensitivity: Fine-Gray and DeepHit (seeds 0 to 9) are also fitted without `NOSOCOMIAL`, which may be filled in after admission, and without any vaccine variable, because the linkage may record fewer dates for people who died.
 
+**Checks** (`sobrevida.checks`, none of them used to choose a model):
+
+- Period: Fine-Gray trained on 2023 and 2024 with folds by municipality, to separate the part of the fall in C that comes from the patients from the part that comes from old training data.
+- Training sample: Fine-Gray, Cox and the three networks trained again on ten new draws of 100,000 admissions of 2020 and 2021, with one network seed per draw. Model minus Fine-Gray: mean over draws, with variance `sd_draw^2 / 10 + se_cluster^2`. The conclusions rest on this comparison, because seeds alone do not show how much the result depends on the admissions drawn for training. The Random Survival Forest was not repeated.
+- Penalty: Fine-Gray with four ridge penalties.
+
+**Public page** (`docs/`): Fine-Gray and the saved DeepHit run in the browser from `docs/dados.json`, written by `scripts/build_page.py`. The file holds coefficients, network weights and aggregates of the test set, and no patient record. Predictions above 80% are not shown as a number, because only 189 of the 194,612 test patients are there and the model overestimates their risk. A test compares the browser curves with the Python ones.
+
 **Conformal lower bound** (`sobrevida.conformal`), following Candes, Lei and Ren (2023). Target `min(T_death, TAU)`, with `T_death` infinite for patients discharged. With all censoring administrative at `TAU`, the censoring weights are 1 and the method is one-sided split conformal on a target observed for everyone. Base predictor: the `alpha` quantile of the model, `q(x) = inf{t : F1(t | x) >= alpha}` (or `TAU` if never reached). Score `q(x) - T`; bound `L(x) = q(x)` minus the corrected quantile of the scores on `calib`. Target coverage 90%. Coverage is reported on the test set, overall and by age band and region, with a Mondrian version by age band and an optional recalibration on `gap2022`. A unit test checks coverage within 1.5 points of 90% on synthetic data without shift.
 
 **Interpretation** (`sobrevida.explain`): SHAP of `F1(28)` for DeepHit and Fine-Gray on 500 test patients with a background of 200 training rows, compared with the Fine-Gray coefficients. Proportional hazards: scaled Schoenfeld residual tests (lifelines) for Fine-Gray and the cause-specific Cox model of death on a 20,000-row subsample, with the time-varying log hazard ratio of the worst variables.

@@ -8,11 +8,15 @@ Usage: python -m sobrevida.checks [--stage penalty|period|sample|all]
   Fine-Gray trained on the test years themselves, always predicting municipalities it did not see,
   shows how well those patients can be ranked at all. What this model also loses is due to the
   patients (older, more alike), and only the rest is due to the age of the training data.
-* ``sample``: does the DeepHit lead over Fine-Gray depend on the 100,000 admissions drawn for
-  training? Both models are trained again on new draws of the same size from the same years.
+* ``sample``: do the differences to Fine-Gray depend on the 100,000 admissions drawn for training?
+  The networks, Cox and Fine-Gray are trained again on ten new draws of the same size from the same
+  years, each draw with its own network seed. The ten seeds of ``sobrevida.robustness`` share one
+  draw, so they cannot show this source of variation.
 
-Outputs: ``check_penalty.csv``, ``check_period.csv`` and ``check_samples.csv`` in
-``results/tables``. Nothing here is used to choose a model.
+Outputs in ``results/tables``: ``check_penalty.csv``, ``check_period.csv``, ``check_samples.csv``
+(one row per draw and model) and ``samples_vs_finegray.csv`` (mean difference over the draws, with
+an interval that adds the variation between draws to the sampling of test municipalities). Nothing
+here is used to choose a model.
 """
 
 from __future__ import annotations
@@ -25,17 +29,30 @@ import pandas as pd
 from sobrevida import config
 from sobrevida.evaluate import eval_kwargs, grid
 from sobrevida.metrics import evaluate_all, uno_c
-from sobrevida.models.classical import FineGray
-from sobrevida.robustness import _append, _has, _network, _read, cluster_indices, municipality
+from sobrevida.models.classical import CoxCauseSpecific, FineGray
+from sobrevida.robustness import (
+    CLUSTER_DIFF_CSV,
+    NETS,
+    REFERENCE,
+    _append,
+    _has,
+    _network,
+    _read,
+    cluster_indices,
+    combine,
+    municipality,
+)
 
 PENALTIES = (0.0001, 0.001, 0.01, 0.05)
 N_FOLDS = 5
 N_BOOT = 200
-SAMPLES = tuple(range(5))
+SAMPLES = tuple(range(10))
 KEYS = ("uno_c", "ibs", "brier_7", "auc_7", "auc_28", "ici")
 PENALTY_CSV = config.TABLES / "check_penalty.csv"
 PERIOD_CSV = config.TABLES / "check_period.csv"
 SAMPLES_CSV = config.TABLES / "check_samples.csv"
+SAMPLES_DIFF_CSV = config.TABLES / "samples_vs_finegray.csv"
+CLASSICAL = {REFERENCE: FineGray, "coxcs": CoxCauseSpecific}
 
 
 def _score(model, x, t, e) -> dict[str, float]:
@@ -138,7 +155,7 @@ def stage_sample() -> None:
     strata = (pool["year"].astype(int) * 10 + pool["event"].astype(int)).to_numpy()
     for s in SAMPLES:
         done = _read(SAMPLES_CSV)
-        todo = [m for m in ("finegray", "deephit") if not _has(done, sample=s, model=m)]
+        todo = [m for m in (*CLASSICAL, *NETS) if not _has(done, sample=s, model=m)]
         if not todo:
             continue
         pick = stratified_pick(strata, config.N_TRAIN, np.random.default_rng(1000 + s))
@@ -146,12 +163,31 @@ def stage_sample() -> None:
         xs = pipe.transform(df).to_numpy(dtype=np.float32)
         ts, es = df["time"].to_numpy(dtype=float), df["event"].to_numpy(dtype=np.int64)
         for name in todo:
-            model = FineGray() if name == "finegray" else _network(name, s)
+            model = CLASSICAL[name]() if name in CLASSICAL else _network(name, s)
             model.fit(xs, ts, es, xv, tv, ev)
             row = {"sample": s, "model": name, **_score(model, x, t, e)}
             _append(SAMPLES_CSV, row)
             print(row, flush=True)
     con.close()
+    samples_summary(_read(SAMPLES_CSV), _read(CLUSTER_DIFF_CSV)).to_csv(
+        SAMPLES_DIFF_CSV, index=False
+    )
+
+
+def samples_summary(runs: pd.DataFrame, cluster: pd.DataFrame) -> pd.DataFrame:
+    """Mean difference to Fine-Gray over the draws, paired by draw, for each model and metric."""
+    se = cluster.set_index(["model", "metric"])["se"]
+    ref = runs[runs["model"] == REFERENCE].set_index("sample")
+    rows = []
+    for name in ("coxcs", *NETS):
+        sub = runs[runs["model"] == name].set_index("sample")
+        for k in KEYS:
+            diff = (sub[k] - ref[k]).dropna()
+            stats = combine(diff.to_numpy(), float(se[(name, k)]))
+            stats = {a.replace("seeds", "samples"): v for a, v in stats.items()}
+            stats["sd_sample"] = stats.pop("sd_seed")
+            rows.append({"model": name, "metric": k, "mean": float(sub[k].mean()), **stats})
+    return pd.DataFrame(rows)
 
 
 def main() -> None:

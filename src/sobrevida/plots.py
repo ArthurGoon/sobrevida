@@ -199,21 +199,20 @@ def make_all(test_table, val_table, cal, cifs_test, tt, et, ttr, etr, grid) -> N
     shift_figure(val_table, test_table, config.FIGURES / "shift_gap.png")
 
 
-def main_figure(runs: pd.DataFrame, nets: pd.DataFrame, classic: pd.DataFrame, path) -> None:
+def main_figure(runs: pd.DataFrame, diffs: pd.DataFrame, single: pd.DataFrame, path) -> None:
     """Difference of each model to Fine-Gray on the test set (README, in Portuguese).
 
-    Large dot and line: mean difference and 95% interval by municipality, from the result tables.
-    Small dots: the training seeds of each network. Values are multiplied by 100.
+    ``runs`` has one row per training sample and model and ``diffs`` the mean differences with 95%
+    intervals. The Random Survival Forest has one fit and comes from ``single``. Values x 100.
     """
     models = ["deephit", "deepsurv", "loghaz", "finegray", "coxcs", "rsf"]
     names = {"coxcs": "Cox", "loghaz": "Logistic hazard"}
     network, classical = "#0f8f84", "#d9622b"
     ypos = np.arange(len(models))[::-1]
-    other = classic[~classic["model"].isin(nets["model"])]
-    diffs = pd.concat([nets.rename(columns={"mean_diff": "diff"}), other])
-    diffs = diffs.set_index(["model", "metric"])[["diff", "lo", "hi"]]
+    table = pd.concat([diffs.rename(columns={"mean_diff": "diff"}), single[single.model == "rsf"]])
+    table = table.set_index(["model", "metric"])[["diff", "lo", "hi"]]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
-    panels = (  # metric, title, axis label
+    panels = (
         (
             "uno_c",
             "Ordena melhor os pacientes?",
@@ -222,19 +221,18 @@ def main_figure(runs: pd.DataFrame, nets: pd.DataFrame, classic: pd.DataFrame, p
         ("ici", "Acerta mais a probabilidade?", "erro do risco, em pontos (menor é melhor)"),
     )
     for ax, (key, title, xlabel) in zip(axes, panels, strict=True):
+        by_sample = runs.pivot(index="sample", columns="model", values=key)
         ax.axvline(0, color="0.15", lw=1.2)
         for y, m in zip(ypos, models, strict=True):
-            color = network if m in set(nets["model"]) else classical
+            color = classical if m in ("finegray", "coxcs", "rsf") else network
             if m == "finegray":
                 ax.plot(0, y, "o", color=color, ms=9, mec="white", mew=1.5)
                 continue
-            d, lo, hi = 100 * diffs.loc[(m, key)].to_numpy(dtype=float)
-            sub = nets[(nets["model"] == m) & (nets["metric"] == key)]
-            if len(sub):
-                seeds = runs.loc[runs["model"] == m, f"test_{key}"].to_numpy(dtype=float)
-                ref = seeds.mean() - d / 100
-                shift = np.where(np.arange(len(seeds)) % 2, 0.24, -0.24)
-                ax.scatter(100 * (seeds - ref), y + shift, color=color, s=18, alpha=0.5, lw=0)
+            if m in by_sample:
+                dots = 100 * (by_sample[m] - by_sample["finegray"]).to_numpy()
+                shift = np.where(np.arange(len(dots)) % 2, 0.24, -0.24)
+                ax.scatter(dots, y + shift, color=color, s=18, alpha=0.5, lw=0)
+            d, lo, hi = 100 * table.loc[(m, key)].to_numpy(dtype=float)
             ax.plot([lo, hi], [y, y], color=color, lw=2.2)
             ax.plot(d, y, "o", color=color, ms=9, mec="white", mew=1.5)
         ax.set_title(title, fontsize=13, loc="left")
@@ -246,9 +244,9 @@ def main_figure(runs: pd.DataFrame, nets: pd.DataFrame, classic: pd.DataFrame, p
     handles = [
         plt.Line2D([], [], marker="o", ms=8, lw=2.2, color=network, label="rede neural"),
         plt.Line2D([], [], marker="o", ms=8, lw=2.2, color=classical, label="modelo clássico"),
-        plt.Line2D([], [], marker="o", ls="", ms=4, color=network, alpha=0.5, label="cada treino"),
+        plt.Line2D([], [], marker="o", ls="", ms=4, color="0.5", label="cada amostra de treino"),
     ]
-    fig.suptitle("Diferença para o Fine-Gray, com margem de erro de 95%", x=0.01, ha="left")
+    fig.suptitle("Diferença para o Fine-Gray, margem de 95%", x=0.01, ha="left")
     fig.legend(handles=handles, loc="upper right", ncol=3, frameon=False, fontsize=11)
     fig.tight_layout(rect=(0, 0, 1, 0.97))
     fig.savefig(path)
@@ -258,10 +256,10 @@ def main_figure(runs: pd.DataFrame, nets: pd.DataFrame, classic: pd.DataFrame, p
 def main_figure_from_tables() -> None:
     _style()
     config.FIGURES.mkdir(parents=True, exist_ok=True)
-    runs = pd.read_csv(config.TABLES / "seed_runs.csv")
-    nets = pd.read_csv(config.TABLES / "network_vs_finegray.csv")
-    classic = pd.read_csv(config.TABLES / "cluster_differences.csv")
-    main_figure(runs, nets, classic, config.FIGURES / "main_figure.png")
+    runs = pd.read_csv(config.TABLES / "check_samples.csv")
+    diffs = pd.read_csv(config.TABLES / "samples_vs_finegray.csv")
+    single = pd.read_csv(config.TABLES / "cluster_differences.csv")
+    main_figure(runs, diffs, single, config.FIGURES / "main_figure.png")
 
 
 if __name__ == "__main__":
