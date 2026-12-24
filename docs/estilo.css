@@ -30,7 +30,8 @@ body:not(.pronto) .cena{visibility:hidden}
 .quadro{position:sticky;top:0;height:100vh;height:100svh;min-height:600px;padding:96px var(--margem) 40px;display:flex;flex-direction:column;align-items:flex-start}
 .quadro>*{pointer-events:auto;max-width:min(37vw,520px)}
 .quadro>h1{max-width:min(43vw,640px)}
-.quadro>*{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .8s var(--curva)}
+/* will-change: sem placa de vídeo, o Chrome às vezes repetia o título mais abaixo */
+.quadro>*{opacity:0;transform:translateY(14px);transition:opacity .6s,transform .8s var(--curva);will-change:opacity}
 .ativa .quadro>*{opacity:1;transform:none}
 .frase{margin-top:20px;font-size:21px;line-height:1.4;max-width:min(33vw,440px)!important}
 .miudo{margin-top:auto;font-size:16px;color:var(--leve)}
