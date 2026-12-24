@@ -13,7 +13,7 @@ Arraste a idade e veja 100 pessoas responderem. Depois, dispute com os dois mode
 ## Resultado
 
 - **Rede neural e estatística clássica empatam.** Em 100 duplas de pacientes, a DeepHit, a melhor rede, acerta quem morreu primeiro em 66,1. O Fine-Gray, o melhor modelo clássico, acerta 66,0. No sorteio seriam 50.
-- **O modelo envelhece.** A mortalidade caiu de cerca de 32% para 25%, e o Fine-Gray treinado com 2020 e 2021 previu 28 mortes em cada 100 internados de 2023 e 2024. Foram 22.
+- **O modelo envelhece.** A mortalidade na internação caiu de cerca de 32% para 25%. Em até 28 dias, o Fine-Gray treinado com 2020 e 2021 previu 28 mortes em cada 100 internados de 2023 e 2024. Foram 22.
 - **Atualizar os dados vale mais que trocar de modelo.** Treinado com internações recentes, o mesmo Fine-Gray acerta 68,6 duplas em 100, e a previsão volta para perto do que aconteceu.
 
 ![Cena da página: 28 mortes previstas em cada 100 internados e 22 que aconteceram](docs/tempo.png)
@@ -31,7 +31,7 @@ Arraste a idade e veja 100 pessoas responderem. Depois, dispute com os dois mode
 3. **Treino no passado, teste no futuro.** Os modelos aprendem com 100 mil internações de 2020 e 2021 e são testados em todas as de 2023 e 2024 com desfecho conhecido, como aconteceria em uso real.
 4. **Só o que se sabe na internação.** Idade, sintomas, doenças, região e vacinas tomadas antes de adoecer. UTI, ventilação, exames e diagnóstico final ficam de fora, porque vêm depois.
 5. **Modelos.** Três clássicos (Cox, Fine-Gray e Random Survival Forest) e três redes neurais (DeepSurv, DeepHit e logistic hazard). Todos, menos o Random Survival Forest, foram treinados com dez amostras diferentes, porque o resultado muda com os pacientes sorteados para o treino.
-6. **Medidas.** O índice C mede se o modelo ordena bem os pacientes: em média 0,661 na DeepHit e 0,660 no Fine-Gray. A diferença é de 0,002, com margem de 95% entre -0,002 e 0,005 (`check_samples.csv` e `samples_vs_finegray.csv`). O erro médio do risco compara o previsto com a parcela que morreu, em dez grupos de pacientes: 1,9 ponto percentual no período do treino, 6,0 em 2023 e 2024 e 1,0 com o treino atualizado. Em outras dez amostras de treino antigo, o erro ficou entre 3,3 e 5,4.
+6. **Medidas.** O índice C mede se o modelo ordena bem os pacientes: em média 0,661 na DeepHit e 0,660 no Fine-Gray. Antes de arredondar, a diferença é de 0,002, com margem de 95% entre -0,002 e 0,005 (`check_samples.csv` e `samples_vs_finegray.csv`). O erro médio do risco compara o previsto com a parcela que morreu, em dez grupos de pacientes: 1,9 ponto percentual no período do treino, 6,0 em 2023 e 2024 e 1,0 com o treino atualizado. Em outras dez amostras de treino antigo, o erro ficou entre 3,3 e 5,4.
 
 O protocolo está em [docs/design.md](docs/design.md) e todos os resultados, em [docs/results.md](docs/results.md) (em inglês).
 
@@ -74,7 +74,7 @@ data/            origem dos dados e conferência dos arquivos
 
 **Do survival neural networks beat classical models at predicting in-hospital death?** Six models were trained on 100,000 admissions for severe acute respiratory illness in Brazil (2020 and 2021) and tested on all 194,612 of 2023 and 2024, with discharge as a competing event.
 
-- **No network clearly ranks patients better than Fine-Gray**, the best classical model. Over ten training samples, the best one (DeepHit) has a C-index of 0.661 against 0.660, a difference of 0.002 with a 95% interval from -0.002 to 0.005 (`check_samples.csv`, `samples_vs_finegray.csv`). DeepSurv is also level and the logistic hazard network is worse.
+- **No network clearly ranks patients better than Fine-Gray**, the best classical model. Over ten training samples, the best one (DeepHit) has a C-index of 0.661 against 0.660, a difference of 0.002 before rounding, with a 95% interval from -0.002 to 0.005 (`check_samples.csv`, `samples_vs_finegray.csv`). DeepSurv is also level and the logistic hazard network is worse.
 - **DeepHit is better at one thing:** telling who dies in the first 7 days, with an AUC of 0.673 against 0.659.
 - **Recent data matter more than the model.** Fine-Gray trained on 2023 and 2024, and scored on municipalities it did not see, reaches 0.686 (`check_period.csv`).
 
