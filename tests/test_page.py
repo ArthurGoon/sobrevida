@@ -1,6 +1,7 @@
 """The public page repeats the Python models and the result tables."""
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -78,3 +79,13 @@ def test_expected_and_observed_by_period_come_from_the_tables():
     runs = pd.read_csv(config.TABLES / "check_samples.csv")
     error = runs.loc[runs["model"] == "finegray", "ici"]
     assert PAGE["erro_amostras"] == pytest.approx([error.min(), error.max()], abs=1e-4)
+
+
+def test_preloaded_modules_match_the_imports():
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    imported = set()
+    for file in docs.glob("*.js"):
+        code = file.read_text(encoding="utf-8")
+        imported |= set(re.findall(r'^import .*?"\./([^"]+)"', code, re.M))
+    page = (docs / "index.html").read_text(encoding="utf-8")
+    assert set(re.findall(r'rel="modulepreload" href="([^"]+)"', page)) == imported
